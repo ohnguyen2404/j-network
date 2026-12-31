@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { envSchema } from './config/env.schema.js';
+import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 
 /**
@@ -17,6 +18,7 @@ import { HealthModule } from './health/health.module.js';
     // runs on a laptop, in tests and in production, and only the settings differ.
     // A real environment variable wins over the same name in the .env file.
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
+    DatabaseModule,
     HealthModule,
   ],
 })

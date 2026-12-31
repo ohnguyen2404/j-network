@@ -19,6 +19,9 @@ export const envSchema = z.object({
   // This one has a default because the default is the safe choice: only this computer can connect.
   // Inside a container it must be set to 0.0.0.0, or nothing outside the container gets in.
   HOST: z.string().min(1).default('127.0.0.1'),
+
+  // The error message for a wrong URL doesn't repeat the value, because it contains the password.
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
 /** The TypeScript type comes from the schema, so the check and the type can never disagree. */
