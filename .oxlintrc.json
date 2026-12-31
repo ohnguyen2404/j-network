@@ -1,0 +1,20 @@
+{
+  // BEST PRACTICE: one linter setup for the whole repository.
+  // "correctness" and "suspicious" find likely bugs. Prettier handles how code looks,
+  // so the two tools never disagree.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    // BEST PRACTICE: a promise must be awaited or handled. A forgotten "await" on the server
+    // answers "saved!" before the database has saved, and hides the error if it fails.
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    // BEST PRACTICE: "any" switches type checking off. Use "unknown" and check the value.
+    "typescript/no-explicit-any": "error"
+  },
+  "ignorePatterns": ["**/dist/**", "**/coverage/**"]
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# BEST PRACTICE: never commit real settings. A secret stays in the git history even after the
+# file is deleted, and this repository is public. Only the example file is committed.
+.env
+.env.*
+!.env.example

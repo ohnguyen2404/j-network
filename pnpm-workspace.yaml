@@ -1,0 +1,13 @@
+# BEST PRACTICE: one repository ("monorepo") for the API and the web app.
+# A change that touches both sides is one pull request, so they can't drift apart.
+# Each folder in apps/ is its own package with its own dependencies.
+packages:
+  - 'apps/*'
+
+# BEST PRACTICE: save exact versions ("12.8.0", not "^12.8.0").
+# package.json then says exactly what runs, and an upgrade is always a visible change.
+savePrefix: ''
+
+# BEST PRACTICE: stop the install when Node.js is older than package.json "engines" asks for.
+# This gives one clear message instead of strange errors later.
+engineStrict: true
