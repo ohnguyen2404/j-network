@@ -26,6 +26,12 @@ Corepack reads the exact pnpm version from `package.json`, so everyone uses the 
 pnpm install
 ```
 
+Copy the example settings. The server refuses to start without them:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
 ```bash
 pnpm dev
 ```
