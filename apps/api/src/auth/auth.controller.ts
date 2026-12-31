@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiConflictResponse,
@@ -15,8 +16,10 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
 import { apiErrorSchema } from '../errors/api-error.js';
@@ -25,6 +28,7 @@ import { type Login, loginSchema, type SignUp, signUpSchema } from './auth.schem
 import { AuthService } from './auth.service.js';
 import { CurrentAccount } from './current-account.decorator.js';
 import { Public } from './public.decorator.js';
+import { RateLimitGuard, SIGN_UP_LIMIT } from './rate-limits.js';
 import { SessionCookie } from './session-cookie.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -38,10 +42,17 @@ export class AuthController {
 
   @Public()
   @Post('sign-up')
+  @UseGuards(RateLimitGuard)
+  @Throttle(SIGN_UP_LIMIT)
+  @SkipThrottle({ account: true })
   @ApiOperation({ summary: 'Create an account with email and password' })
   @ApiCreatedResponse({ description: 'The new account', standardSchema: accountSchema })
   @ApiConflictResponse({
     description: 'EMAIL_ALREADY_USED: this email already has an account',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
     standardSchema: apiErrorSchema,
   })
   async signUp(@Body({ schema: signUpSchema }) body: SignUp): Promise<Account> {
@@ -50,6 +61,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(RateLimitGuard)
   // NestJS answers a POST with 201 "Created" unless we say something else.
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Log in. The answer sets the session cookie.' })
@@ -59,6 +71,10 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({
     description: 'WRONG_EMAIL_OR_PASSWORD: it does not say which of the two',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
     standardSchema: apiErrorSchema,
   })
   async login(

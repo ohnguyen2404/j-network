@@ -36,7 +36,7 @@ export class AuthService implements OnModuleInit {
    * TRADE-OFF: "this email already has an account" is clear for honest people, but it also lets a
    * stranger find out who uses J-Network. An app where that is a secret, such as a health service,
    * always answers "check your inbox" and explains the rest in the email. We limit how often one
-   * visitor can try instead.
+   * visitor can try instead (rate-limits.ts).
    */
   async signUp({ email, password, name }: SignUp): Promise<Account> {
     const passwordHash = await this.passwordHasher.hash(password);
