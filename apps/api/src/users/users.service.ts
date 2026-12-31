@@ -8,7 +8,7 @@ import type { Account } from './account.js';
  * BEST PRACTICE: name the columns you need, and don't load the whole row. The password hash then
  * never reaches the code that builds an answer, so it can't be sent to someone by mistake.
  */
-const accountColumns = { id: users.id, email: users.email, name: users.name };
+export const accountColumns = { id: users.id, email: users.email, name: users.name };
 
 /** All queries on the users table. Other features ask this class and don't write their own. */
 @Injectable()

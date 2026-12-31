@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /**
  * The database tables, written in TypeScript.
@@ -36,5 +36,29 @@ export const users = pgTable(
     // To the database, "An@example.com" and "an@example.com" are different texts, so one person
     // could get two accounts. This rule makes sure that only the lowercase form is ever saved.
     check('users_email_lowercase', sql`${table.email} = lower(${table.email})`),
+  ],
+);
+
+/** One row for each browser where someone is logged in. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    // A hash of the session key, never the key itself. The reason is in sessions.service.ts.
+    tokenHash: text('token_hash').primaryKey(),
+
+    // BEST PRACTICE: say what happens to a row when the row it belongs to is deleted. With
+    // "cascade", deleting a user also deletes their sessions, so nobody stays logged in to an
+    // account that is gone.
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // BEST PRACTICE: add an index to a column that points to another table. PostgreSQL doesn't do
+    // it by itself, and "all sessions of this user" would have to read the whole table.
+    index('sessions_user_id_index').on(table.userId),
   ],
 );
