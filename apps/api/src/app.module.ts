@@ -17,7 +17,12 @@ import { HealthModule } from './health/health.module.js';
     // BEST PRACTICE: settings come from the environment, not from the code. The same build then
     // runs on a laptop, in tests and in production, and only the settings differ.
     // A real environment variable wins over the same name in the .env file.
-    ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: envSchema,
+      // Tests set everything themselves, so your own .env file can't change their result.
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
+    }),
     DatabaseModule,
     HealthModule,
   ],
