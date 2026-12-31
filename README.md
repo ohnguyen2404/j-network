@@ -75,6 +75,19 @@ Run these from the top folder. Each one covers every app.
 | `pnpm format`        | Formats every file                                                  |
 | `pnpm format:check`  | Checks the formatting, changes no files                             |
 
+## Errors
+
+Every error has the same shape. Try <http://localhost:3000/api/health/ready?timeoutMs=abc>:
+
+```json
+{
+  "statusCode": 400,
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are not valid",
+  "details": [{ "field": "timeoutMs", "message": "Invalid input: expected number, received NaN" }]
+}
+```
+
 ## Reading the comments
 
 - `BEST PRACTICE:` says what the practice is and what problem it prevents.

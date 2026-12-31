@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { envSchema } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
+import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
 
 /**
@@ -24,6 +25,7 @@ import { HealthModule } from './health/health.module.js';
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
     DatabaseModule,
+    ErrorsModule,
     HealthModule,
   ],
 })

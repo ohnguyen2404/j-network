@@ -32,14 +32,14 @@ describe('HealthController', () => {
     execute.mockResolvedValue({});
     const controller = await createController();
 
-    await expect(controller.ready()).resolves.toEqual({ status: 'ok' });
+    await expect(controller.ready({ timeoutMs: 100 })).resolves.toEqual({ status: 'ok' });
   });
 
   it('is not ready when the database fails, and keeps the reason private', async () => {
     execute.mockRejectedValue(new Error('password authentication failed for user "j_network"'));
     const controller = await createController();
 
-    await expect(controller.ready()).rejects.toThrow(
+    await expect(controller.ready({ timeoutMs: 100 })).rejects.toThrow(
       new ServiceUnavailableException('The database does not answer'),
     );
   });
@@ -48,6 +48,6 @@ describe('HealthController', () => {
     execute.mockReturnValue(new Promise(() => {}));
     const controller = await createController();
 
-    await expect(controller.ready()).rejects.toThrow(ServiceUnavailableException);
+    await expect(controller.ready({ timeoutMs: 100 })).rejects.toThrow(ServiceUnavailableException);
   });
 });

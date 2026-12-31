@@ -1,7 +1,15 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
-import { Controller, Get, Inject, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Logger,
+  Query,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { DATABASE, type Database } from '../database/database.js';
 
@@ -9,7 +17,17 @@ export interface HealthStatus {
   status: 'ok';
 }
 
-const DATABASE_TIMEOUT_MS = 1_000;
+/**
+ * How long the caller is ready to wait for the database. Text in an address, such as
+ * "?timeoutMs=500", is always a string, so z.coerce turns it into a number first.
+ *
+ * BEST PRACTICE: set a highest value for every number a caller can choose. Without one, a stranger
+ * could ask for very long waits and keep our database connections busy.
+ */
+const readyQuerySchema = z.object({
+  timeoutMs: z.coerce.number().int().min(100).max(5_000).default(1_000),
+});
+type ReadyQuery = z.infer<typeof readyQuerySchema>;
 
 /** Lets Docker, a load balancer or a person ask: "is the server working?" */
 @Controller('health')
@@ -32,9 +50,9 @@ export class HealthController {
    * status 503, a load balancer sends visitors to another copy of the server.
    */
   @Get('ready')
-  async ready(): Promise<HealthStatus> {
+  async ready(@Query({ schema: readyQuerySchema }) query: ReadyQuery): Promise<HealthStatus> {
     try {
-      await this.pingDatabase(DATABASE_TIMEOUT_MS);
+      await this.pingDatabase(query.timeoutMs);
     } catch (error) {
       // BEST PRACTICE: write the real reason in the log and give the caller a general message.
       // Database errors can contain host names and user names that strangers should not see.
