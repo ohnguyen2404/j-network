@@ -1,0 +1,21 @@
+# BEST PRACTICE: one repository ("monorepo") for the API and the web app.
+# A change that touches both sides is one pull request, so they can't drift apart.
+# Each folder in apps/ is its own package with its own dependencies.
+packages:
+  - 'apps/*'
+
+# BEST PRACTICE: save exact versions ("12.8.0", not "^12.8.0").
+# package.json then says exactly what runs, and an upgrade is always a visible change.
+savePrefix: ''
+
+# BEST PRACTICE: stop the install when Node.js is older than package.json "engines" asks for.
+# This gives one clear message instead of strange errors later.
+engineStrict: true
+
+# BEST PRACTICE: packages may not run their own scripts during "pnpm install" unless we allow it.
+# Stolen packages often attack through such a script. pnpm asks for a decision on each one:
+# - @scarf/scarf (comes with Swagger UI) only reports installs to a statistics service.
+# - esbuild (used by drizzle-kit) also works without its script.
+allowBuilds:
+  '@scarf/scarf': false
+  esbuild: false

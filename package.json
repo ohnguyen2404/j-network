@@ -1,0 +1,31 @@
+{
+  "name": "j-network",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Facebook-like web app: NestJS API and React web app in one repository",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @j-network/api run dev",
+    "services:up": "docker compose up --detach --wait",
+    "services:down": "docker compose down",
+    "db:generate": "pnpm --filter @j-network/api run db:generate",
+    "db:migrate": "pnpm --filter @j-network/api run db:migrate",
+    "build": "pnpm --recursive --if-present run build",
+    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "test": "pnpm --recursive --if-present run test",
+    "test:api": "pnpm --filter @j-network/api run test:api",
+    "lint": "oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

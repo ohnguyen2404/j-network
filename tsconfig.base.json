@@ -1,0 +1,21 @@
+{
+  // BEST PRACTICE: strict rules live in one shared file that every app extends.
+  // The API and the web app can't end up with different ideas of "correct" TypeScript.
+  "compilerOptions": {
+    "target": "ES2023",
+    "strict": true,
+    // BEST PRACTICE: array[0] has the type "T | undefined", because the array may be empty.
+    // This catches "cannot read properties of undefined" before the code runs.
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "forceConsistentCasingInFileNames": true,
+    // Each file must compile on its own, because Vite and Vitest compile one file at a time.
+    "isolatedModules": true,
+    // TRADE-OFF: we don't type-check the .d.ts files inside node_modules. It is much faster,
+    // and we can't fix those files. A library author would turn this check on.
+    "skipLibCheck": true
+  }
+}

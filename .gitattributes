@@ -1,0 +1,3 @@
+# BEST PRACTICE: always store LF line endings. Without this, Windows and macOS machines can
+# show a whole file as changed, and shell scripts can break inside Linux containers.
+* text=auto eol=lf

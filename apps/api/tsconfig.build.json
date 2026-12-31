@@ -1,0 +1,9 @@
+{
+  // BEST PRACTICE: the build has its own file, so tests never end up in the running server.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src"
+  },
+  "include": ["src"],
+  "exclude": ["**/*.spec.ts"]
+}
