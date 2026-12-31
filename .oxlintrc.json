@@ -14,7 +14,9 @@
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     // BEST PRACTICE: "any" switches type checking off. Use "unknown" and check the value.
-    "typescript/no-explicit-any": "error"
+    "typescript/no-explicit-any": "error",
+    // A NestJS module is often an empty class: all its information is in the @Module() decorator.
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
   },
   "ignorePatterns": ["**/dist/**", "**/coverage/**"]
 }

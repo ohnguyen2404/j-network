@@ -1,0 +1,19 @@
+{
+  // Used by the editor, the type check and the linter. It includes the tests.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The server runs in Node.js itself, so it follows Node's own import rules:
+    // relative imports end in ".js", even though the source file ends in ".ts".
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    // NestJS reads decorators such as @Controller(), and the types in a constructor,
+    // to know which objects to create and pass in.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./dist",
+    "sourceMap": true
+  },
+  "include": ["src", "*.config.ts"]
+}

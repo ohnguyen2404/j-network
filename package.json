@@ -9,8 +9,10 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "pnpm --filter @j-network/api run dev",
     "build": "pnpm --recursive --if-present run build",
     "typecheck": "pnpm --recursive --if-present run typecheck",
+    "test": "pnpm --recursive --if-present run test",
     "lint": "oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
