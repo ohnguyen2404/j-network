@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
+import { AuthModule } from './auth/auth.module.js';
 import { envSchema } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
@@ -9,7 +10,7 @@ import { HealthModule } from './health/health.module.js';
 /**
  * The root module: the list of features the server is made of.
  *
- * BEST PRACTICE: one module for each feature (health now, later users, posts and chat). A feature
+ * BEST PRACTICE: one module for each feature (health and accounts now, later posts and chat). A feature
  * keeps its files together and shares only what it exports, like a folder of components with an
  * index file in a front-end project.
  */
@@ -27,6 +28,7 @@ import { HealthModule } from './health/health.module.js';
     DatabaseModule,
     ErrorsModule,
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
