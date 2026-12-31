@@ -1,0 +1,33 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import { DATABASE, type Database } from '../database/database.js';
+import { users } from '../database/schema.js';
+import type { Account } from './account.js';
+
+/**
+ * BEST PRACTICE: name the columns you need, and don't load the whole row. The password hash then
+ * never reaches the code that builds an answer, so it can't be sent to someone by mistake.
+ */
+const accountColumns = { id: users.id, email: users.email, name: users.name };
+
+/** All queries on the users table. Other features ask this class and don't write their own. */
+@Injectable()
+export class UsersService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /**
+   * Saves a new user, or returns undefined when the email already has an account.
+   *
+   * BEST PRACTICE: let one database command check and save. If we first asked "is this email
+   * free?" and then saved, a second sign-up could slip in between the two steps. This is called a
+   * race condition. Here the unique rule of the table decides, and only one of them can win.
+   */
+  async create(user: typeof users.$inferInsert): Promise<Account | undefined> {
+    const [account] = await this.db
+      .insert(users)
+      .values(user)
+      .onConflictDoNothing({ target: users.email })
+      .returning(accountColumns);
+    return account;
+  }
+}

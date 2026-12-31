@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
 
+import { UsersModule } from '../users/users.module.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
 import { PasswordHasher } from './password-hasher.js';
 
 /** Everything about accounts and who is logged in. */
 @Module({
-  providers: [PasswordHasher],
+  imports: [UsersModule],
+  controllers: [AuthController],
+  providers: [AuthService, PasswordHasher],
 })
 export class AuthModule {}
