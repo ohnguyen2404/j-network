@@ -10,6 +10,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter @j-network/api run dev",
+    "services:up": "docker compose up --detach --wait",
+    "services:down": "docker compose down",
     "build": "pnpm --recursive --if-present run build",
     "typecheck": "pnpm --recursive --if-present run typecheck",
     "test": "pnpm --recursive --if-present run test",

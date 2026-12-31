@@ -1,0 +1,50 @@
+# The services J-Network needs while you develop: a database and a fake mail server.
+# This file is for development only. Production gets its own file in a later pull request.
+#
+# BEST PRACTICE: run these services in containers. Everyone gets the same versions with one
+# command, nothing is installed on your computer, and removing them leaves nothing behind.
+name: j-network
+
+services:
+  postgres:
+    # BEST PRACTICE: name the exact version. With "latest", a new major version could arrive one
+    # day by itself, and PostgreSQL can't read the data files of another major version.
+    # "trixie" is the Debian version of the image. The smaller Alpine version sorts text by simpler
+    # rules, which would put names with accents in the wrong order.
+    image: postgres:18.7-trixie
+    environment:
+      # TRADE-OFF: a simple password in a public file. It is acceptable only because this database
+      # holds invented data and accepts connections only from this computer (see "ports").
+      # Production reads its password from a secret that is never committed.
+      POSTGRES_USER: j_network
+      POSTGRES_PASSWORD: local_password
+      POSTGRES_DB: j_network
+    ports:
+      # BEST PRACTICE: start with 127.0.0.1. With only "5433:5432", Docker opens the database to
+      # every device on your network, and on Linux it even goes around the firewall.
+      # We use 5433 because a PostgreSQL installed on your computer usually already has 5432.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      # BEST PRACTICE: keep the data in a named volume. It survives when the container is replaced.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # BEST PRACTICE: "started" is not "ready". PostgreSQL needs a moment before it answers, and
+      # this check lets "docker compose up --wait" wait until it really does.
+      # -h 127.0.0.1 matters: during its first setup PostgreSQL runs without network access.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # BEST PRACTICE: catch every email while developing. Mailpit accepts the emails the API sends and
+  # shows them on a web page. It delivers none of them, so a test can never email a real person.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - '127.0.0.1:1025:1025' # the API sends emails here (SMTP)
+      - '127.0.0.1:8025:8025' # you read them here: http://localhost:8025
+    # TRADE-OFF: there is no volume, so the emails disappear when the container is removed.
+    # That is fine for test emails.
+
+volumes:
+  postgres-data:
