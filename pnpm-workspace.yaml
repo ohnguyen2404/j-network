@@ -14,6 +14,8 @@ engineStrict: true
 
 # BEST PRACTICE: packages may not run their own scripts during "pnpm install" unless we allow it.
 # Stolen packages often attack through such a script. pnpm asks for a decision on each one:
-# esbuild (used by drizzle-kit) also works without its script, so the answer is no.
+# - @scarf/scarf (comes with Swagger UI) only reports installs to a statistics service.
+# - esbuild (used by drizzle-kit) also works without its script.
 allowBuilds:
+  '@scarf/scarf': false
   esbuild: false

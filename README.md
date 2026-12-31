@@ -53,6 +53,8 @@ pnpm dev
 Then open <http://localhost:3000/api/health/live>. It answers `{"status":"ok"}`.
 <http://localhost:3000/api/health/ready> also checks the database.
 
+Read about every endpoint, and try it in the browser, at <http://localhost:3000/api/docs>.
+
 Emails that the API sends in development are caught by Mailpit. Read them at <http://localhost:8025>.
 
 ## Commands

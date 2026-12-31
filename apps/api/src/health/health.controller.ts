@@ -8,14 +8,15 @@ import {
   Query,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DATABASE, type Database } from '../database/database.js';
+import { apiErrorSchema } from '../errors/api-error.js';
 
-export interface HealthStatus {
-  status: 'ok';
-}
+const healthStatusSchema = z.object({ status: z.literal('ok') });
+type HealthStatus = z.infer<typeof healthStatusSchema>;
 
 /**
  * How long the caller is ready to wait for the database. Text in an address, such as
@@ -41,6 +42,8 @@ export class HealthController {
    * because a tool that restarts the server when this fails can't repair a database that way.
    */
   @Get('live')
+  @ApiOperation({ summary: 'Is the server running?' })
+  @ApiOkResponse({ description: 'The server is running', standardSchema: healthStatusSchema })
   live(): HealthStatus {
     return { status: 'ok' };
   }
@@ -50,6 +53,12 @@ export class HealthController {
    * status 503, a load balancer sends visitors to another copy of the server.
    */
   @Get('ready')
+  @ApiOperation({ summary: 'Can the server do its work, including the database?' })
+  @ApiOkResponse({ description: 'The database answers', standardSchema: healthStatusSchema })
+  @ApiServiceUnavailableResponse({
+    description: 'The database does not answer',
+    standardSchema: apiErrorSchema,
+  })
   async ready(@Query({ schema: readyQuerySchema }) query: ReadyQuery): Promise<HealthStatus> {
     try {
       await this.pingDatabase(query.timeoutMs);
