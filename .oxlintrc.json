@@ -15,6 +15,10 @@
     "typescript/no-misused-promises": "error",
     // BEST PRACTICE: "any" switches type checking off. Use "unknown" and check the value.
     "typescript/no-explicit-any": "error",
+    // NestJS describes many of its options as classes, and expects plain objects for them.
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    // A small helper function is easier to read beside the code that uses it.
+    "unicorn/consistent-function-scoping": "off",
     // A NestJS module is often an empty class: all its information is in the @Module() decorator.
     "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
   },

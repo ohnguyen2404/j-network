@@ -4,6 +4,7 @@ import { type ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@n
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { Response } from 'express';
 
+import { getRequestId } from '../logging/request-context.js';
 import type { ApiError } from './api-error.js';
 import { describeError } from './describe-error.js';
 import { ValidationException } from './validation.js';
@@ -41,6 +42,8 @@ export class ApiExceptionFilter extends BaseExceptionFilter {
 }
 
 function toApiError(exception: unknown): ApiError {
+  const requestId = getRequestId() ?? 'unknown';
+
   // Errors that our code or NestJS threw on purpose. Their message is meant for the caller.
   if (exception instanceof HttpException) {
     const statusCode = exception.getStatus();
@@ -49,6 +52,7 @@ function toApiError(exception: unknown): ApiError {
       code: exception.errorCode ?? codeForStatus(statusCode),
       message: exception.message,
       details: exception instanceof ValidationException ? exception.details : [],
+      requestId,
     };
   }
 
@@ -60,6 +64,7 @@ function toApiError(exception: unknown): ApiError {
     code: codeForStatus(statusCode),
     message: STATUS_CODES[statusCode] ?? 'Error',
     details: [],
+    requestId,
   };
 }
 

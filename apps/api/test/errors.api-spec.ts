@@ -50,6 +50,7 @@ describe('Errors', () => {
         { field: 'name', message: expect.any(String) },
         { field: 'address.city', message: expect.any(String) },
       ],
+      requestId: expect.any(String),
     });
   });
 
@@ -82,6 +83,7 @@ describe('Errors', () => {
       code: 'NOT_FOUND',
       message: 'Cannot GET /api/nothing-here',
       details: [],
+      requestId: expect.any(String),
     });
   });
 
@@ -115,6 +117,7 @@ describe('Errors', () => {
       code: 'INTERNAL_SERVER_ERROR',
       message: 'Internal Server Error',
       details: [],
+      requestId: expect.any(String),
     });
     expect(logError).toHaveBeenCalledWith(
       'Unexpected error',

@@ -1,5 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
+import { requestLogging } from './logging/request-logging.js';
+
 /**
  * Settings that apply to the whole application.
  *
@@ -7,6 +9,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
  * main.ts, the tests would check an app that behaves differently from the real one.
  */
 export function configureApp(app: NestExpressApplication): void {
+  // This comes first, so that everything after it already has a request ID.
+  app.use(requestLogging);
+
   // BEST PRACTICE: send security headers with every response. They tell the browser to turn on
   // protections, for example against other sites showing our pages inside a hidden frame.
   app.useSecurityHeaders();

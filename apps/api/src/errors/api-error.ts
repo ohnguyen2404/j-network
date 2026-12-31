@@ -19,6 +19,9 @@ export const apiErrorSchema = z.object({
 
   /** One entry for each wrong field, so a form can show the message beside the right input. */
   details: z.array(z.object({ field: z.string(), message: z.string() })),
+
+  /** The same ID is on every log line of this request. Ask a user for it when they report a bug. */
+  requestId: z.string(),
 });
 
 export type ApiError = z.infer<typeof apiErrorSchema>;
