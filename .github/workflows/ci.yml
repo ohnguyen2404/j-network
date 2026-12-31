@@ -1,0 +1,75 @@
+# Checks every pull request before it is merged. This is called continuous integration (CI).
+name: CI
+
+on:
+  pull_request:
+  # Also check main itself. Two pull requests can each be fine alone and break when both are merged.
+  push:
+    branches: [main]
+
+# BEST PRACTICE: give the workflow only the permission it needs, which is to read the code. If one
+# of the tools below were attacked, it could still not change this repository.
+permissions:
+  contents: read
+
+# A new push to a pull request stops the check of the older push, because its result is outdated.
+# On main every check finishes, so we always know which merge broke something.
+concurrency:
+  # A push to main has no pull request number, so its group is unique and nothing stops it.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # TRADE-OFF: one job runs everything in order, which is easy to read. A larger project splits it
+  # into several jobs that run at the same time, so the result comes sooner.
+  check:
+    name: Lint, types, tests and build
+    # A fixed version, so that GitHub's change to a new "ubuntu-latest" can't surprise us.
+    runs-on: ubuntu-24.04
+    # BEST PRACTICE: set a time limit. By default a stuck job would run for 6 hours.
+    timeout-minutes: 10
+    steps:
+      # BEST PRACTICE: name each action by its full commit ID, not by a version tag. The owner of an
+      # action (or someone who stole the account) can move a tag to other code, but not a commit ID.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the GitHub token on disk, where a later step could read it.
+          persist-credentials: false
+
+      # Takes the pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # Keep the downloaded packages for the next run.
+          cache: pnpm
+
+      # BEST PRACTICE: install exactly what the lockfile says, and fail if it doesn't match
+      # package.json. The check then uses the same packages as your computer.
+      - name: Install the dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The fastest checks come first, so a small mistake is reported quickly.
+      - name: Check the formatting
+        run: pnpm format:check
+
+      - name: Look for likely bugs
+        run: pnpm lint
+
+      - name: Check the types
+        run: pnpm typecheck
+
+      - name: Run the unit tests
+        run: pnpm test
+
+      # BEST PRACTICE: use the same compose.yaml as in development. The tests run on the same
+      # PostgreSQL version here, and there is no second place to update.
+      - name: Start PostgreSQL
+        run: docker compose up --detach --wait postgres
+
+      - name: Run the API tests
+        run: pnpm test:api
+
+      - name: Build
+        run: pnpm build

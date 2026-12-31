@@ -77,6 +77,9 @@ Run these from the top folder. Each one covers every app.
 | `pnpm format`        | Formats every file                                                  |
 | `pnpm format:check`  | Checks the formatting, changes no files                             |
 
+GitHub Actions runs the formatting check, the linter, the type check, all tests and the build for
+every pull request. The steps are in `.github/workflows/ci.yml`.
+
 ## Errors
 
 Every error has the same shape. Try <http://localhost:3000/api/health/ready?timeoutMs=abc>:
