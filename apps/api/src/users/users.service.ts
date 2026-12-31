@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { eq } from 'drizzle-orm';
+
 import { DATABASE, type Database } from '../database/database.js';
 import { users } from '../database/schema.js';
 import type { Account } from './account.js';
@@ -29,5 +31,16 @@ export class UsersService {
       .onConflictDoNothing({ target: users.email })
       .returning(accountColumns);
     return account;
+  }
+
+  /** The only query that returns the password hash. Login needs it, and nothing else does. */
+  async findForLogin(
+    email: string,
+  ): Promise<{ account: Account; passwordHash: string } | undefined> {
+    const [found] = await this.db
+      .select({ account: accountColumns, passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.email, email));
+    return found;
   }
 }

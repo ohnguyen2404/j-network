@@ -38,3 +38,14 @@ export const signUpSchema = z.object({
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;
+
+/**
+ * Login doesn't repeat the rules for new passwords. If we make them stricter one day, people with
+ * an older password must still be able to log in.
+ */
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(128).meta({ example: 'four random words here' }),
+});
+
+export type Login = z.infer<typeof loginSchema>;
