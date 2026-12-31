@@ -1,12 +1,23 @@
-import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { apiErrorSchema } from '../errors/api-error.js';
 import { type Account, accountSchema } from '../users/account.js';
@@ -15,12 +26,14 @@ import { AuthService } from './auth.service.js';
 import { CurrentAccount } from './current-account.decorator.js';
 import { Public } from './public.decorator.js';
 import { SessionCookie } from './session-cookie.js';
+import { SessionsService } from './sessions.service.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessionCookie: SessionCookie,
+    private readonly sessions: SessionsService,
   ) {}
 
   @Public()
@@ -57,6 +70,51 @@ export class AuthController {
     // The token goes only into the cookie. In the body, page scripts could read it.
     this.sessionCookie.set(response, token);
     return account;
+  }
+
+  /**
+   * BEST PRACTICE: end the session on the server, and don't only delete the cookie. Someone who
+   * copied the token earlier could go on using it if our table still had the session.
+   *
+   * It is public because logging out must always work. With a session that has already expired,
+   * the guard would answer "please log in first" and the old cookie would stay in the browser.
+   */
+  @Public()
+  // A POST, not a GET: browsers may open GET addresses by themselves, for example to load a page
+  // early, and other websites can cause them with a simple image. A GET must never change anything.
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Log out on this device' })
+  @ApiNoContentResponse({ description: 'This device is logged out' })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = this.sessionCookie.read(request);
+    if (token !== undefined) {
+      await this.sessions.end(token);
+    }
+    this.sessionCookie.clear(response);
+  }
+
+  /**
+   * BEST PRACTICE: give people a way to end every session. It is what they need after losing a
+   * phone, or when they think that someone else is using their account.
+   */
+  @Post('logout-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Log out on all devices, including this one' })
+  @ApiNoContentResponse({ description: 'All devices are logged out' })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  async logoutAll(
+    @CurrentAccount() account: Account,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.sessions.endAll(account.id);
+    this.sessionCookie.clear(response);
   }
 
   /** The web app asks this when it opens, because it can't read the session cookie itself. */

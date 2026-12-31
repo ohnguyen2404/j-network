@@ -22,6 +22,11 @@ export class SessionCookie {
     });
   }
 
+  /** Asks the browser to delete the cookie. The options must be the same as when it was set. */
+  clear(response: Response): void {
+    this.adapterHost.httpAdapter.clearCookie(response, this.name, this.options);
+  }
+
   /** Returns the token that the browser sent, if there is one. */
   read(request: Request): string | undefined {
     return parseCookie(request.headers.cookie ?? '')[this.name];

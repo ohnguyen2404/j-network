@@ -60,6 +60,16 @@ export class SessionsService {
       .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
     return account;
   }
+
+  /** Ends one session. An unknown token is fine too: then there is nothing left to end. */
+  async end(token: string): Promise<void> {
+    await this.db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+  }
+
+  /** Ends every session of a user, on all their devices. */
+  async endAll(userId: string): Promise<void> {
+    await this.db.delete(sessions).where(eq(sessions.userId, userId));
+  }
 }
 
 /**
