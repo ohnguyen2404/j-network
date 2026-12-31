@@ -1,7 +1,8 @@
 import { type CookieSerializeOptions, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost } from '@nestjs/core';
-import type { Response } from 'express';
+import { parseCookie } from 'cookie';
+import type { Request, Response } from 'express';
 
 import type { Env } from '../config/env.schema.js';
 import { SESSION_LIFETIME_SECONDS } from './sessions.service.js';
@@ -19,6 +20,11 @@ export class SessionCookie {
       ...this.options,
       maxAge: SESSION_LIFETIME_SECONDS,
     });
+  }
+
+  /** Returns the token that the browser sent, if there is one. */
+  read(request: Request): string | undefined {
+    return parseCookie(request.headers.cookie ?? '')[this.name];
   }
 
   /**

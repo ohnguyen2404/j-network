@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -12,6 +12,8 @@ import { apiErrorSchema } from '../errors/api-error.js';
 import { type Account, accountSchema } from '../users/account.js';
 import { type Login, loginSchema, type SignUp, signUpSchema } from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
+import { CurrentAccount } from './current-account.decorator.js';
+import { Public } from './public.decorator.js';
 import { SessionCookie } from './session-cookie.js';
 
 @Controller('auth')
@@ -21,6 +23,7 @@ export class AuthController {
     private readonly sessionCookie: SessionCookie,
   ) {}
 
+  @Public()
   @Post('sign-up')
   @ApiOperation({ summary: 'Create an account with email and password' })
   @ApiCreatedResponse({ description: 'The new account', standardSchema: accountSchema })
@@ -32,6 +35,7 @@ export class AuthController {
     return this.auth.signUp(body);
   }
 
+  @Public()
   @Post('login')
   // NestJS answers a POST with 201 "Created" unless we say something else.
   @HttpCode(HttpStatus.OK)
@@ -52,6 +56,21 @@ export class AuthController {
     const { account, token } = await this.auth.login(body);
     // The token goes only into the cookie. In the body, page scripts could read it.
     this.sessionCookie.set(response, token);
+    return account;
+  }
+
+  /** The web app asks this when it opens, because it can't read the session cookie itself. */
+  @Get('me')
+  // BEST PRACTICE: forbid saving private answers. Otherwise the browser could show the account of
+  // the last person from its memory, after they logged out on a shared computer.
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Who am I? Returns the account that is logged in.' })
+  @ApiOkResponse({ description: 'The account that is logged in', standardSchema: accountSchema })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  me(@CurrentAccount() account: Account): Account {
     return account;
   }
 }

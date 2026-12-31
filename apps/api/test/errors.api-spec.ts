@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { Public } from '../src/auth/public.decorator.js';
 import { createTestApp } from './create-test-app.js';
 
 const profileSchema = z.object({
@@ -12,6 +13,7 @@ const profileSchema = z.object({
 });
 
 /** Exists only in this test, to cause errors that the real endpoints don't have yet. */
+@Public()
 @Controller('test-errors')
 class TestErrorsController {
   @Post('profile')
