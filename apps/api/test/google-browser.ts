@@ -17,9 +17,10 @@ export class GoogleBrowser {
     return response.headers.location ?? '';
   }
 
-  /** Follows Google's redirect back to our server. */
-  async comeBack(callbackUrl: URL): Promise<request.Response> {
-    return this.agent.get(callbackUrl.pathname + callbackUrl.search);
+  /** Follows Google's redirect back to our server. A test can send a cookie of its own. */
+  async comeBack(callbackUrl: URL, cookie?: string): Promise<request.Response> {
+    const visit = this.agent.get(callbackUrl.pathname + callbackUrl.search);
+    return cookie === undefined ? visit : visit.set('Cookie', cookie);
   }
 
   /** The whole way: to Google, "Continue", and back. */
