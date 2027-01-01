@@ -6,6 +6,7 @@ import { envSchema } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MailModule } from './mail/mail.module.js';
 
 /**
  * The root module: the list of features the server is made of.
@@ -28,6 +29,7 @@ import { HealthModule } from './health/health.module.js';
     DatabaseModule,
     ErrorsModule,
     HealthModule,
+    MailModule,
     AuthModule,
   ],
 })
