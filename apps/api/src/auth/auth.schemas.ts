@@ -55,6 +55,17 @@ export const loginSchema = z.object({ email: emailSchema, password: currentPassw
 
 export type Login = z.infer<typeof loginSchema>;
 
+/**
+ * The current password is missing when the account has none yet. Whether it may be missing depends on
+ * the account, so PasswordsService decides that and not this schema.
+ */
+export const changePasswordSchema = z.object({
+  currentPassword: currentPasswordSchema.optional(),
+  newPassword: newPasswordSchema,
+});
+
+export type ChangePassword = z.infer<typeof changePasswordSchema>;
+
 /** The ways in which someone can log in. The settings page shows them. */
 export const loginMethodsSchema = z.object({ password: z.boolean(), google: z.boolean() });
 

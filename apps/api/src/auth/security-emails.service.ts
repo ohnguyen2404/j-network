@@ -18,6 +18,22 @@ export class SecurityEmailsService {
     private readonly mail: MailService,
   ) {}
 
+  passwordChanged(account: Account): void {
+    this.send(account, 'Your password was changed', [
+      'The password of your J-Network account was changed, and your other devices were logged out.',
+      "If it wasn't you, choose a new password now:",
+      this.forgotPasswordUrl,
+    ]);
+  }
+
+  passwordAdded(account: Account): void {
+    this.send(account, 'A password was added to your account', [
+      'You can now log in to J-Network with your email and a password, besides Google.',
+      "If it wasn't you, choose a new password now:",
+      this.forgotPasswordUrl,
+    ]);
+  }
+
   googleLinked(account: Account): void {
     this.send(account, 'A Google account was linked', [
       'You can now log in to J-Network with the Google account that was just linked.',

@@ -150,7 +150,7 @@ export class GoogleAccountsService {
     const account = await this.users.takeOverUnverified(transaction, person);
     if (account) {
       await this.sessions.endAll(account.id, transaction);
-      await this.tokens.cancelAll(transaction, account.id);
+      await this.tokens.cancel(transaction, account.id);
     }
     return account;
   }

@@ -95,6 +95,32 @@ export class UsersService {
   }
 
   /**
+   * Replaces a password by a new one. "oldHash" is null when there was none.
+   *
+   * BEST PRACTICE: change the row only if it is still as we read it. Checking a password takes a
+   * moment, and a reset could finish in between. Without this condition, the change would undo the
+   * reset, perhaps with a password that an attacker typed. Returns false when that happened.
+   */
+  async changePassword(
+    transaction: Transaction,
+    userId: string,
+    { oldHash, newHash }: { oldHash: string | null; newHash: string },
+  ): Promise<boolean> {
+    const changed = await transaction
+      .update(users)
+      .set({ passwordHash: newHash })
+      // In SQL, "= null" is never true, so an empty password needs its own question.
+      .where(
+        and(
+          eq(users.id, userId),
+          oldHash === null ? isNull(users.passwordHash) : eq(users.passwordHash, oldHash),
+        ),
+      )
+      .returning({ id: users.id });
+    return changed.length > 0;
+  }
+
+  /**
    * Saves a password that was chosen through a link in an email. Whoever opened that link reads the
    * inbox, so the address is now verified too. An earlier verification keeps its time.
    */
