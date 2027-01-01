@@ -29,6 +29,8 @@ import {
   type ForgotPassword,
   forgotPasswordSchema,
   type Login,
+  type LoginMethods,
+  loginMethodsSchema,
   loginSchema,
   type ResetPassword,
   resetPasswordSchema,
@@ -247,5 +249,17 @@ export class AuthController {
   })
   me(@CurrentAccount() account: Account): Account {
     return account;
+  }
+
+  @Get('login-methods')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'How can I log in? With a password, with Google, or both.' })
+  @ApiOkResponse({ description: 'The ways that work now', standardSchema: loginMethodsSchema })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  async loginMethods(@CurrentAccount() account: Account): Promise<LoginMethods> {
+    return this.auth.findLoginMethods(account.id);
   }
 }

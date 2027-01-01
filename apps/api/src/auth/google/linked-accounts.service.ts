@@ -26,9 +26,34 @@ export class LinkedAccountsService {
     return account;
   }
 
-  async linkGoogle(transaction: Transaction, userId: string, googleId: string): Promise<void> {
-    await transaction
+  async hasGoogle(userId: string): Promise<boolean> {
+    const found = await this.db
+      .select({ userId: linkedAccounts.userId })
+      .from(linkedAccounts)
+      .where(and(eq(linkedAccounts.userId, userId), eq(linkedAccounts.provider, 'google')));
+    return found.length > 0;
+  }
+
+  /** Returns false when one of the two already has a link. The rules of the table decide that. */
+  async linkGoogle(
+    userId: string,
+    googleId: string,
+    db: Database | Transaction = this.db,
+  ): Promise<boolean> {
+    const saved = await db
       .insert(linkedAccounts)
-      .values({ userId, provider: 'google', providerAccountId: googleId });
+      .values({ userId, provider: 'google', providerAccountId: googleId })
+      .onConflictDoNothing()
+      .returning({ userId: linkedAccounts.userId });
+    return saved.length > 0;
+  }
+
+  /** Returns false when there was nothing to unlink. */
+  async unlinkGoogle(userId: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(linkedAccounts)
+      .where(and(eq(linkedAccounts.userId, userId), eq(linkedAccounts.provider, 'google')))
+      .returning({ userId: linkedAccounts.userId });
+    return deleted.length > 0;
   }
 }

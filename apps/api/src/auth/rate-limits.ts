@@ -8,6 +8,8 @@ import {
 import type { Response } from 'express';
 import { z } from 'zod';
 
+import type { RequestWithAccount } from './current-account.decorator.js';
+
 const MINUTE = 60_000;
 
 /**
@@ -58,6 +60,21 @@ export const EMAIL_LIMIT = { address: { limit: 10, ttl: 60 * MINUTE } };
 
 /** The "account" limit counts the typed email, whether it has an account or not. */
 export const FORGOT_PASSWORD_LIMIT = { ...EMAIL_LIMIT, account: { limit: 5, ttl: 60 * MINUTE } };
+
+/**
+ * For endpoints that ask for the password again, when someone is already logged in. Here we can count
+ * by account, from every address together: only someone with an open session can reach the limit, so
+ * a stranger can't lock anyone out.
+ */
+export const CONFIRM_PASSWORD_LIMIT = {
+  account: {
+    limit: 10,
+    ttl: 15 * MINUTE,
+    // SessionGuard runs before this guard and has already found the account.
+    getTracker: (_request: unknown, context: ExecutionContext) =>
+      String(context.switchToHttp().getRequest<RequestWithAccount>().account?.id),
+  },
+};
 
 /**
  * Guards run before the validation, so the body can be anything here. The email gets the same form

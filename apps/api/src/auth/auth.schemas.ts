@@ -42,15 +42,23 @@ export const signUpSchema = z.object({
 export type SignUp = z.infer<typeof signUpSchema>;
 
 /**
- * Login doesn't repeat the rules for new passwords. If we make them stricter one day, people with
- * an older password must still be able to log in.
+ * A password that someone already has. It doesn't repeat the rules for new passwords. If we make them
+ * stricter one day, people with an older password must still be able to log in.
  */
-export const loginSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1).max(128).meta({ example: 'four random words here' }),
-});
+export const currentPasswordSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .meta({ example: 'four random words here' });
+
+export const loginSchema = z.object({ email: emailSchema, password: currentPasswordSchema });
 
 export type Login = z.infer<typeof loginSchema>;
+
+/** The ways in which someone can log in. The settings page shows them. */
+export const loginMethodsSchema = z.object({ password: z.boolean(), google: z.boolean() });
+
+export type LoginMethods = z.infer<typeof loginMethodsSchema>;
 
 /** The token from a link in one of our emails. */
 const linkTokenSchema = z.string().min(1).max(100);

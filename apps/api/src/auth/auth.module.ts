@@ -16,8 +16,10 @@ import { LinkedAccountsService } from './google/linked-accounts.service.js';
 import { OneTimeTokensService } from './one-time-tokens.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { PasswordsService } from './passwords.service.js';
 import { rateLimits } from './rate-limits.js';
 import { SecretCookies } from './secret-cookies.js';
+import { SecurityEmailsService } from './security-emails.service.js';
 import { SessionCookie } from './session-cookie.js';
 import { SessionGuard } from './session.guard.js';
 import { SessionsService } from './sessions.service.js';
@@ -36,7 +38,9 @@ import { SessionsService } from './sessions.service.js';
     OneTimeTokensService,
     PasswordHasher,
     PasswordResetService,
+    PasswordsService,
     SecretCookies,
+    SecurityEmailsService,
     SessionCookie,
     SessionsService,
     // GoogleClient sends its requests with this function, and tests replace it with a stand-in.

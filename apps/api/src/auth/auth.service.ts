@@ -9,8 +9,9 @@ import {
 
 import type { Account } from '../users/account.js';
 import { UsersService } from '../users/users.service.js';
-import type { Login, SignUp } from './auth.schemas.js';
+import type { Login, LoginMethods, SignUp } from './auth.schemas.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { LinkedAccountsService } from './google/linked-accounts.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -26,6 +27,7 @@ export class AuthService implements OnModuleInit {
   constructor(
     private readonly users: UsersService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly linkedAccounts: LinkedAccountsService,
     private readonly passwordHasher: PasswordHasher,
     private readonly sessions: SessionsService,
   ) {}
@@ -79,5 +81,13 @@ export class AuthService implements OnModuleInit {
 
     const token = await this.sessions.create(user.account.id);
     return { account: user.account, token };
+  }
+
+  async findLoginMethods(userId: string): Promise<LoginMethods> {
+    const [passwordHash, google] = await Promise.all([
+      this.users.findPasswordHash(userId),
+      this.linkedAccounts.hasGoogle(userId),
+    ]);
+    return { password: passwordHash !== null, google };
   }
 }

@@ -49,8 +49,8 @@ export class UsersService {
   }
 
   /**
-   * The only query that returns the password hash. Login needs it, and nothing else does. The hash is
-   * null when the person has no password and logs in with Google.
+   * For the login. Only this function and the next one return the password hash. It is null when the
+   * person has no password and logs in with Google.
    */
   async findForLogin(
     email: string,
@@ -60,6 +60,14 @@ export class UsersService {
       .from(users)
       .where(eq(users.email, email));
     return found;
+  }
+
+  async findPasswordHash(userId: string): Promise<string | null> {
+    const [found] = await this.db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, userId));
+    return found?.passwordHash ?? null;
   }
 
   async markEmailVerified(transaction: Transaction, userId: string): Promise<void> {

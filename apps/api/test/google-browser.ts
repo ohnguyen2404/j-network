@@ -31,4 +31,17 @@ export class GoogleBrowser {
   async me(): Promise<request.Response> {
     return this.agent.get('/api/auth/me');
   }
+
+  /** Logs in with the password that createAccount() uses. */
+  async logIn(email: string): Promise<void> {
+    await this.post('login', { email, password: 'four random words here' });
+  }
+
+  async get(path: string): Promise<request.Response> {
+    return this.agent.get(`/api/auth/${path}`);
+  }
+
+  async post(path: string, body: object = {}): Promise<request.Response> {
+    return this.agent.post(`/api/auth/${path}`).send(body);
+  }
 }

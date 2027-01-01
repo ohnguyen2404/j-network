@@ -5,9 +5,19 @@ import type { Account } from '../../users/account.js';
 import { UsersService } from '../../users/users.service.js';
 import { emailSchema, nameSchema } from '../auth.schemas.js';
 import { OneTimeTokensService } from '../one-time-tokens.service.js';
+import { PasswordsService } from '../passwords.service.js';
+import { SecurityEmailsService } from '../security-emails.service.js';
 import { SessionsService } from '../sessions.service.js';
 import { type GoogleProfile, GoogleSignInFailedException } from './google-client.js';
 import { LinkedAccountsService } from './linked-accounts.service.js';
+
+class GoogleAlreadyLinkedException extends ConflictException {
+  constructor() {
+    super('Your account already has a linked Google account. Unlink it first.', {
+      errorCode: 'GOOGLE_ALREADY_LINKED',
+    });
+  }
+}
 
 /** Decides which J-Network account belongs to a Google account. */
 @Injectable()
@@ -15,6 +25,8 @@ export class GoogleAccountsService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly linkedAccounts: LinkedAccountsService,
+    private readonly passwords: PasswordsService,
+    private readonly securityEmails: SecurityEmailsService,
     private readonly sessions: SessionsService,
     private readonly tokens: OneTimeTokensService,
     private readonly users: UsersService,
@@ -72,9 +84,58 @@ export class GoogleAccountsService {
         });
       }
 
-      await this.linkedAccounts.linkGoogle(transaction, account.id, profile.id);
+      if (!(await this.linkedAccounts.linkGoogle(account.id, profile.id, transaction))) {
+        // This Google account was linked to another person a moment ago. The next try finds them.
+        throw new GoogleSignInFailedException();
+      }
       return account;
     });
+  }
+
+  /** Checks whether this person may link a Google account, before we send them to Google. */
+  async prepareLink(account: Account, password: string): Promise<void> {
+    await this.passwords.confirm(account.id, password);
+
+    // BEST PRACTICE: link only to an account whose address is verified. Otherwise an attacker could
+    // sign up with your email and link their own Google account. When you later take the account over
+    // with a new password, their Google login would still open it.
+    if (!account.emailVerified) {
+      throw new ForbiddenException('Please verify your email address first.', {
+        errorCode: 'EMAIL_NOT_VERIFIED',
+      });
+    }
+    if (await this.linkedAccounts.hasGoogle(account.id)) {
+      throw new GoogleAlreadyLinkedException();
+    }
+  }
+
+  /**
+   * Links the Google account. Its email may differ from ours, because the person has just proved that
+   * both accounts are theirs.
+   */
+  async link(account: Account, profile: GoogleProfile): Promise<void> {
+    if (await this.linkedAccounts.linkGoogle(account.id, profile.id)) {
+      this.securityEmails.googleLinked(account);
+      return;
+    }
+    const owner = await this.linkedAccounts.findByGoogleId(profile.id);
+    if (owner && owner.id !== account.id) {
+      throw new ConflictException('This Google account belongs to another J-Network account.', {
+        errorCode: 'GOOGLE_ACCOUNT_USED_BY_SOMEONE_ELSE',
+      });
+    }
+    throw new GoogleAlreadyLinkedException();
+  }
+
+  /**
+   * BEST PRACTICE: never remove the last way to log in. The password is asked here for two reasons: it
+   * shows that the right person is asking, and that they know the one key that is left afterwards.
+   */
+  async unlink(account: Account, password: string): Promise<void> {
+    await this.passwords.confirm(account.id, password);
+    if (await this.linkedAccounts.unlinkGoogle(account.id)) {
+      this.securityEmails.googleUnlinked(account);
+    }
   }
 
   /**

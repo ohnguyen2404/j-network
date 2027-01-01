@@ -20,8 +20,19 @@ export class RedirectErrorsFilter implements ExceptionFilter<HttpException> {
   constructor(private readonly config: ConfigService<Env, true>) {}
 
   catch(exception: HttpException, host: ArgumentsHost): void {
-    const page = new URL('/login', this.config.get('WEB_URL', { infer: true }));
+    const response = host.switchToHttp().getResponse<Response>();
+    const page = new URL(readErrorPage(response), this.config.get('WEB_URL', { infer: true }));
     page.searchParams.set('error', getErrorCode(exception));
-    host.switchToHttp().getResponse<Response>().redirect(page.href);
+    response.redirect(page.href);
   }
+}
+
+/** Errors go to the login page, unless the endpoint chose another one, for someone logged in. */
+export function setErrorPage(response: Response, page: '/settings'): void {
+  response.locals.errorPage = page;
+}
+
+function readErrorPage(response: Response): string {
+  const page: unknown = response.locals.errorPage;
+  return typeof page === 'string' ? page : '/login';
 }
