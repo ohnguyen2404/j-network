@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, lte } from 'drizzle-orm';
 
-import { DATABASE, type Database } from '../database/database.js';
+import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { sessions, users } from '../database/schema.js';
 import type { Account } from '../users/account.js';
 import { accountColumns } from '../users/users.service.js';
@@ -61,8 +61,8 @@ export class SessionsService {
     await this.db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
   }
 
-  /** Ends every session of a user, on all their devices. */
-  async endAll(userId: string): Promise<void> {
-    await this.db.delete(sessions).where(eq(sessions.userId, userId));
+  /** Ends every session of a user, on all their devices. It can be one step of a transaction. */
+  async endAll(userId: string, db: Database | Transaction = this.db): Promise<void> {
+    await db.delete(sessions).where(eq(sessions.userId, userId));
   }
 }

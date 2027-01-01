@@ -10,6 +10,7 @@ import { AuthService } from './auth.service.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { OneTimeTokensService } from './one-time-tokens.service.js';
 import { PasswordHasher } from './password-hasher.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { rateLimits } from './rate-limits.js';
 import { SessionCookie } from './session-cookie.js';
 import { SessionGuard } from './session.guard.js';
@@ -24,6 +25,7 @@ import { SessionsService } from './sessions.service.js';
     EmailVerificationService,
     OneTimeTokensService,
     PasswordHasher,
+    PasswordResetService,
     SessionCookie,
     SessionsService,
     // APP_GUARD switches the guard on for the endpoints of every module, not only this one.

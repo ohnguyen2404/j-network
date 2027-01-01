@@ -37,6 +37,14 @@ export class UsersService {
     return account;
   }
 
+  async findByEmail(email: string): Promise<Account | undefined> {
+    const [account] = await this.db
+      .select(accountColumns)
+      .from(users)
+      .where(eq(users.email, email));
+    return account;
+  }
+
   /** The only query that returns the password hash. Login needs it, and nothing else does. */
   async findForLogin(
     email: string,
@@ -53,5 +61,25 @@ export class UsersService {
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, userId));
+  }
+
+  /**
+   * Saves a password that was chosen through a link in an email. Whoever opened that link reads the
+   * inbox, so the address is now verified too. An earlier verification keeps its time.
+   */
+  async resetPassword(
+    transaction: Transaction,
+    userId: string,
+    passwordHash: string,
+  ): Promise<Account> {
+    const [account] = await transaction
+      .update(users)
+      .set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+      .where(eq(users.id, userId))
+      .returning(accountColumns);
+    if (!account) {
+      throw new Error('The user of this token does not exist');
+    }
+    return account;
   }
 }

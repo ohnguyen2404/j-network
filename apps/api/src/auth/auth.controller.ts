@@ -26,8 +26,12 @@ import type { Request, Response } from 'express';
 import { apiErrorSchema } from '../errors/api-error.js';
 import { type Account, accountSchema } from '../users/account.js';
 import {
+  type ForgotPassword,
+  forgotPasswordSchema,
   type Login,
   loginSchema,
+  type ResetPassword,
+  resetPasswordSchema,
   type SignUp,
   signUpSchema,
   type VerifyEmail,
@@ -36,8 +40,14 @@ import {
 import { AuthService } from './auth.service.js';
 import { CurrentAccount } from './current-account.decorator.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { Public } from './public.decorator.js';
-import { EMAIL_LIMIT, RateLimitGuard, SIGN_UP_LIMIT } from './rate-limits.js';
+import {
+  EMAIL_LIMIT,
+  FORGOT_PASSWORD_LIMIT,
+  RateLimitGuard,
+  SIGN_UP_LIMIT,
+} from './rate-limits.js';
 import { SessionCookie } from './session-cookie.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -46,6 +56,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly passwordReset: PasswordResetService,
     private readonly sessionCookie: SessionCookie,
     private readonly sessions: SessionsService,
   ) {}
@@ -109,6 +120,44 @@ export class AuthController {
   })
   resendVerification(@CurrentAccount() account: Account): void {
     this.emailVerification.sendLink(account);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @UseGuards(RateLimitGuard)
+  @Throttle(FORGOT_PASSWORD_LIMIT)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Send an email with a link to choose a new password' })
+  @ApiNoContentResponse({
+    description: 'The same answer for every email, also when it has no account',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  forgotPassword(@Body({ schema: forgotPasswordSchema }) body: ForgotPassword): void {
+    this.passwordReset.sendLink(body);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @UseGuards(RateLimitGuard)
+  @SkipThrottle({ account: true })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Choose a new password with the token from the email. Logs out all devices.',
+  })
+  @ApiNoContentResponse({ description: 'The password is changed. Now log in with it.' })
+  @ApiBadRequestResponse({
+    description: 'LINK_NOT_VALID: the token is wrong, too old or already used',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  async resetPassword(@Body({ schema: resetPasswordSchema }) body: ResetPassword): Promise<void> {
+    await this.passwordReset.reset(body);
   }
 
   @Public()

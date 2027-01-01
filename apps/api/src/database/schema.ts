@@ -75,7 +75,7 @@ export const oneTimeTokens = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    purpose: text({ enum: ['verify-email'] }).notNull(),
+    purpose: text({ enum: ['verify-email', 'reset-password'] }).notNull(),
 
     // A hash again, as for sessions: a lost backup must not contain links that work.
     tokenHash: text('token_hash').notNull().unique('one_time_tokens_token_hash_unique'),

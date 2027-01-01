@@ -15,6 +15,8 @@ const MINUTE = 60_000;
  */
 const LIFETIME = {
   'verify-email': 24 * 60 * MINUTE,
+  // Much shorter, because this link gives full control of the account.
+  'reset-password': 30 * MINUTE,
 };
 
 export type TokenPurpose = keyof typeof LIFETIME;
