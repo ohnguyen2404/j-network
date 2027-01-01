@@ -9,6 +9,9 @@ const validEnv = {
   WEB_URL: 'http://localhost:5173',
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'no-reply@example.com',
+  GOOGLE_CLIENT_ID: 'an-id',
+  GOOGLE_CLIENT_SECRET: 'a-secret',
+  GOOGLE_REDIRECT_URL: 'http://localhost:3000/api/auth/google/callback',
 };
 
 describe('envSchema', () => {
@@ -20,14 +23,11 @@ describe('envSchema', () => {
     });
   });
 
-  it.each(['NODE_ENV', 'PORT', 'DATABASE_URL', 'WEB_URL', 'SMTP_URL', 'MAIL_FROM'])(
-    'rejects settings without %s',
-    (name) => {
-      const result = envSchema.safeParse({ ...validEnv, [name]: undefined });
+  it.each(Object.keys(validEnv))('rejects settings without %s', (name) => {
+    const result = envSchema.safeParse({ ...validEnv, [name]: undefined });
 
-      expect(result.error?.issues.map((issue) => issue.path)).toEqual([[name]]);
-    },
-  );
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([[name]]);
+  });
 
   it.each(['', 'abc', '0', '70000', '30.5'])('rejects the port "%s"', (port) => {
     expect(envSchema.safeParse({ ...validEnv, PORT: port }).success).toBe(false);

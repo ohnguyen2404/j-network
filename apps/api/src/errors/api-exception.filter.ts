@@ -49,7 +49,7 @@ function toApiError(exception: unknown): ApiError {
     const statusCode = exception.getStatus();
     return {
       statusCode,
-      code: exception.errorCode ?? codeForStatus(statusCode),
+      code: getErrorCode(exception),
       message: exception.message,
       details: exception instanceof ValidationException ? exception.details : [],
       requestId,
@@ -77,6 +77,11 @@ function getClientErrorStatus(exception: unknown): number | undefined {
     }
   }
   return undefined;
+}
+
+/** The fixed code of an error that was thrown on purpose, for example "EMAIL_ALREADY_USED". */
+export function getErrorCode(exception: HttpException): string {
+  return exception.errorCode ?? codeForStatus(exception.getStatus());
 }
 
 /** 404 becomes "NOT_FOUND". */

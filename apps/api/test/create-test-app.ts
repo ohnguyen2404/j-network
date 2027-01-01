@@ -5,9 +5,11 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 
 import { AppModule } from '../src/app.module.js';
+import { GOOGLE_FETCH } from '../src/auth/google/google-client.js';
 import type { Env } from '../src/config/env.schema.js';
 import { configureApp } from '../src/configure-app.js';
 import { MailService } from '../src/mail/mail.service.js';
+import { GoogleStandIn } from './google-stand-in.js';
 import { TestMailbox } from './test-mailbox.js';
 
 interface TestAppOptions extends Pick<ModuleMetadata, 'controllers' | 'providers'> {
@@ -17,6 +19,8 @@ interface TestAppOptions extends Pick<ModuleMetadata, 'controllers' | 'providers
   rateLimits?: boolean;
   /** Sends emails to Mailpit. Most tests keep them in memory and read them with emailsTo(). */
   realMail?: boolean;
+  /** The stand-in for Google. Pass your own to change what "Google" answers. */
+  google?: GoogleStandIn;
 }
 
 const firstTry = { totalHits: 1, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
@@ -33,6 +37,7 @@ export async function createTestApp({
   environment = 'test',
   rateLimits = false,
   realMail = false,
+  google = new GoogleStandIn(),
   ...extra
 }: TestAppOptions = {}): Promise<NestExpressApplication> {
   const builder = Test.createTestingModule({ ...extra, imports: [AppModule] });
@@ -43,6 +48,8 @@ export async function createTestApp({
   if (!realMail) {
     builder.overrideProvider(MailService).useClass(TestMailbox);
   }
+  // No test may reach the real Google: it would be slow, and fail without the internet.
+  builder.overrideProvider(GOOGLE_FETCH).useValue(google.fetch);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   app.get(ConfigService).set('NODE_ENV', environment);
