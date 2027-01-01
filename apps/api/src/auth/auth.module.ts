@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
+import { BackgroundModule } from '../background/background.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { OneTimeTokensService } from './one-time-tokens.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { rateLimits } from './rate-limits.js';
 import { SessionCookie } from './session-cookie.js';
@@ -13,10 +17,12 @@ import { SessionsService } from './sessions.service.js';
 
 /** Everything about accounts and who is logged in. */
 @Module({
-  imports: [UsersModule, ThrottlerModule.forRoot(rateLimits)],
+  imports: [BackgroundModule, MailModule, UsersModule, ThrottlerModule.forRoot(rateLimits)],
   controllers: [AuthController],
   providers: [
     AuthService,
+    EmailVerificationService,
+    OneTimeTokensService,
     PasswordHasher,
     SessionCookie,
     SessionsService,

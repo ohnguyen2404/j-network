@@ -19,6 +19,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       PORT: '3000',
       DATABASE_URL: TEST_DATABASE_URL,
+      WEB_URL: 'https://j-network.test',
       SMTP_URL: 'smtp://127.0.0.1:1025',
       MAIL_FROM: 'no-reply@j-network.test',
     },

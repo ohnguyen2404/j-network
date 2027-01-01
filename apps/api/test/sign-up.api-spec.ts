@@ -32,7 +32,12 @@ describe('POST /api/auth/sign-up', () => {
     const response = await signUp(an);
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({ id: expect.any(String), email: an.email, name: 'An' });
+    expect(response.body).toEqual({
+      id: expect.any(String),
+      email: an.email,
+      name: 'An',
+      emailVerified: false,
+    });
   });
 
   it('saves a hash, not the password', async () => {

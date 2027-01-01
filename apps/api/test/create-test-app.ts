@@ -7,12 +7,16 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { AppModule } from '../src/app.module.js';
 import type { Env } from '../src/config/env.schema.js';
 import { configureApp } from '../src/configure-app.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { TestMailbox } from './test-mailbox.js';
 
 interface TestAppOptions extends Pick<ModuleMetadata, 'controllers' | 'providers'> {
   /** Shows how the app behaves in another environment, for example "production". */
   environment?: Env['NODE_ENV'];
   /** Turns the limits for login and sign-up on. Most tests log in more often than a person. */
   rateLimits?: boolean;
+  /** Sends emails to Mailpit. Most tests keep them in memory and read them with emailsTo(). */
+  realMail?: boolean;
 }
 
 const firstTry = { totalHits: 1, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
@@ -28,12 +32,16 @@ const firstTry = { totalHits: 1, timeToExpire: 0, isBlocked: false, timeToBlockE
 export async function createTestApp({
   environment = 'test',
   rateLimits = false,
+  realMail = false,
   ...extra
 }: TestAppOptions = {}): Promise<NestExpressApplication> {
   const builder = Test.createTestingModule({ ...extra, imports: [AppModule] });
   if (!rateLimits) {
     // The guard still runs, but its counter always says "this is the first try".
     builder.overrideProvider(ThrottlerStorage).useValue({ increment: () => firstTry });
+  }
+  if (!realMail) {
+    builder.overrideProvider(MailService).useClass(TestMailbox);
   }
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();

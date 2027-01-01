@@ -53,6 +53,9 @@ export const rateLimits: ThrottlerModuleOptions = {
 /** Sign-up has only the "address" limit, and a lower one: few people need many accounts. */
 export const SIGN_UP_LIMIT = { address: { limit: 10, ttl: 60 * MINUTE } };
 
+/** For endpoints that send an email. Each one costs us a little and can annoy someone. */
+export const EMAIL_LIMIT = { address: { limit: 10, ttl: 60 * MINUTE } };
+
 /**
  * Guards run before the validation, so the body can be anything here. The email gets the same form
  * as in the login itself. Otherwise "An@example.com" and "an@example.com" would count separately.

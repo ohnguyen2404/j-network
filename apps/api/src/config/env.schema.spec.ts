@@ -6,6 +6,7 @@ const validEnv = {
   NODE_ENV: 'development',
   PORT: '3000',
   DATABASE_URL: 'postgresql://user:secret@localhost:5432/app',
+  WEB_URL: 'http://localhost:5173',
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'no-reply@example.com',
 };
@@ -19,7 +20,7 @@ describe('envSchema', () => {
     });
   });
 
-  it.each(['NODE_ENV', 'PORT', 'DATABASE_URL', 'SMTP_URL', 'MAIL_FROM'])(
+  it.each(['NODE_ENV', 'PORT', 'DATABASE_URL', 'WEB_URL', 'SMTP_URL', 'MAIL_FROM'])(
     'rejects settings without %s',
     (name) => {
       const result = envSchema.safeParse({ ...validEnv, [name]: undefined });

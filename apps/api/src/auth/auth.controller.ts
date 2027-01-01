@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -24,11 +25,19 @@ import type { Request, Response } from 'express';
 
 import { apiErrorSchema } from '../errors/api-error.js';
 import { type Account, accountSchema } from '../users/account.js';
-import { type Login, loginSchema, type SignUp, signUpSchema } from './auth.schemas.js';
+import {
+  type Login,
+  loginSchema,
+  type SignUp,
+  signUpSchema,
+  type VerifyEmail,
+  verifyEmailSchema,
+} from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
 import { CurrentAccount } from './current-account.decorator.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { Public } from './public.decorator.js';
-import { RateLimitGuard, SIGN_UP_LIMIT } from './rate-limits.js';
+import { EMAIL_LIMIT, RateLimitGuard, SIGN_UP_LIMIT } from './rate-limits.js';
 import { SessionCookie } from './session-cookie.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -36,6 +45,7 @@ import { SessionsService } from './sessions.service.js';
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly emailVerification: EmailVerificationService,
     private readonly sessionCookie: SessionCookie,
     private readonly sessions: SessionsService,
   ) {}
@@ -57,6 +67,48 @@ export class AuthController {
   })
   async signUp(@Body({ schema: signUpSchema }) body: SignUp): Promise<Account> {
     return this.auth.signUp(body);
+  }
+
+  /**
+   * It is public because people often open the email on another device than the one where they signed
+   * up. The token is the proof, so a login would add nothing.
+   */
+  @Public()
+  @Post('verify-email')
+  @UseGuards(RateLimitGuard)
+  @SkipThrottle({ account: true })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Confirm an email address with the token from the email' })
+  @ApiNoContentResponse({ description: 'The address is verified' })
+  @ApiBadRequestResponse({
+    description: 'LINK_NOT_VALID: the token is wrong, too old or already used',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  async verifyEmail(@Body({ schema: verifyEmailSchema }) { token }: VerifyEmail): Promise<void> {
+    await this.emailVerification.verify(token);
+  }
+
+  @Post('resend-verification')
+  @UseGuards(RateLimitGuard)
+  @Throttle(EMAIL_LIMIT)
+  @SkipThrottle({ account: true })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Send the verification email again, at most once a minute',
+  })
+  @ApiNoContentResponse({
+    description: 'An email is on its way, unless the address is already verified',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  resendVerification(@CurrentAccount() account: Account): void {
+    this.emailVerification.sendLink(account);
   }
 
   @Public()

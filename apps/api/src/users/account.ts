@@ -8,6 +8,9 @@ export const accountSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   name: z.string(),
+
+  /** People can log in before they verify their address. The web app reminds them until they do. */
+  emailVerified: z.boolean(),
 });
 
 export type Account = z.infer<typeof accountSchema>;

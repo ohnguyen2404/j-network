@@ -1,8 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { eq, sql } from 'drizzle-orm';
 
-import { eq } from 'drizzle-orm';
-
-import { DATABASE, type Database } from '../database/database.js';
+import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { users } from '../database/schema.js';
 import type { Account } from './account.js';
 
@@ -10,7 +9,12 @@ import type { Account } from './account.js';
  * BEST PRACTICE: name the columns you need, and don't load the whole row. The password hash then
  * never reaches the code that builds an answer, so it can't be sent to someone by mistake.
  */
-export const accountColumns = { id: users.id, email: users.email, name: users.name };
+export const accountColumns = {
+  id: users.id,
+  email: users.email,
+  name: users.name,
+  emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`,
+};
 
 /** All queries on the users table. Other features ask this class and don't write their own. */
 @Injectable()
@@ -42,5 +46,12 @@ export class UsersService {
       .from(users)
       .where(eq(users.email, email));
     return found;
+  }
+
+  async markEmailVerified(transaction: Transaction, userId: string): Promise<void> {
+    await transaction
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.id, userId));
   }
 }

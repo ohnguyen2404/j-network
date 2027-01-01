@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /**
  * The database tables, written in TypeScript.
@@ -27,6 +27,11 @@ export const users = pgTable(
 
     // The name says "hash", so nobody expects to find a real password here.
     passwordHash: text('password_hash').notNull(),
+
+    // Empty until the person opens the link we send. A time tells more than "yes" or "no", and costs
+    // nothing extra. The column may be empty, so the older version of the app, which doesn't know
+    // it, can still add users while a new version is being released.
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
 
     // BEST PRACTICE: store moments with their time zone. PostgreSQL then keeps one exact point in
     // time, whatever time zone the server or the visitor is in.
@@ -60,5 +65,27 @@ export const sessions = pgTable(
     // BEST PRACTICE: add an index to a column that points to another table. PostgreSQL doesn't do
     // it by itself, and "all sessions of this user" would have to read the whole table.
     index('sessions_user_id_index').on(table.userId),
+  ],
+);
+
+/** The links we have sent by email that are still unused, for example to verify an address. */
+export const oneTimeTokens = pgTable(
+  'one_time_tokens',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text({ enum: ['verify-email'] }).notNull(),
+
+    // A hash again, as for sessions: a lost backup must not contain links that work.
+    tokenHash: text('token_hash').notNull().unique('one_time_tokens_token_hash_unique'),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // One row for each person and purpose. A new link replaces the row, so the old link stops
+    // working and the table never fills up with old ones.
+    primaryKey({ name: 'one_time_tokens_primary_key', columns: [table.userId, table.purpose] }),
   ],
 );

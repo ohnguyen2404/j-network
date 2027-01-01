@@ -45,7 +45,12 @@ describe('Protected endpoints', () => {
     const binh = await get('/api/auth/me', await logIn(app, 'binh@example.com'));
 
     expect(an.status).toBe(200);
-    expect(an.body).toEqual({ id: expect.any(String), email: 'an@example.com', name: 'an' });
+    expect(an.body).toEqual({
+      id: expect.any(String),
+      email: 'an@example.com',
+      name: 'an',
+      emailVerified: false,
+    });
     expect(binh.body).toMatchObject({ email: 'binh@example.com' });
   });
 

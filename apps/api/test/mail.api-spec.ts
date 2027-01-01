@@ -26,7 +26,7 @@ describe('Sending email', () => {
   const search = `${MAILPIT_API}/search?query=${encodeURIComponent(`to:${to}`)}`;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({ realMail: true });
   });
 
   afterAll(async () => {

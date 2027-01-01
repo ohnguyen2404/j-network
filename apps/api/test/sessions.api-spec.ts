@@ -42,6 +42,7 @@ describe('SessionsService', () => {
       id: userId,
       email: 'an@example.com',
       name: 'An',
+      emailVerified: false,
     });
   });
 

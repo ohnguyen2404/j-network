@@ -23,6 +23,9 @@ export const envSchema = z.object({
   // The error message for a wrong URL doesn't repeat the value, because it contains the password.
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 
+  // Where people open the web app. The links in our emails start with it.
+  WEB_URL: z.url({ protocol: /^https?$/ }),
+
   // The mail server. "smtps" is encrypted from the start, "smtp" is not. This URL can contain a
   // password too.
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
