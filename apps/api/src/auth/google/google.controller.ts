@@ -1,8 +1,10 @@
-import { Controller, Get, Redirect, Res, UseFilters, UseGuards } from '@nestjs/common';
+import { Controller, Get, Redirect, Req, Res, UseFilters, UseGuards } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiFoundResponse, ApiOperation } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
+import type { Env } from '../../config/env.schema.js';
 import { Public } from '../public.decorator.js';
 import { RateLimitGuard } from '../rate-limits.js';
 import { RedirectErrorsFilter } from '../redirect-errors.filter.js';
@@ -14,6 +16,7 @@ export class GoogleController {
   constructor(
     private readonly google: GoogleClient,
     private readonly attemptCookie: GoogleAttemptCookie,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /** The "Sign in with Google" button is a normal link to this address. */
@@ -33,5 +36,29 @@ export class GoogleController {
     const { url, attempt } = await this.google.start();
     this.attemptCookie.set(response, attempt);
     return { url };
+  }
+
+  /**
+   * Google sends the browser back here.
+   *
+   * It is a GET that changes something, which we normally avoid (see logout). The standard works this
+   * way, and the "state" value does the job of our usual protection against other websites.
+   */
+  @Public()
+  @Get('callback')
+  @UseGuards(RateLimitGuard)
+  @SkipThrottle({ account: true })
+  @UseFilters(RedirectErrorsFilter)
+  @Redirect()
+  @ApiOperation({ summary: 'Google sends the browser back to this address. Not for direct use.' })
+  @ApiFoundResponse({ description: 'To the web app, or to its login page with ?error=CODE' })
+  async finish(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ url: string }> {
+    const attempt = this.attemptCookie.take(request, response);
+    // We now know who the person is at Google. The next commit logs them in.
+    await this.google.finish(request.originalUrl, attempt);
+    return { url: this.config.get('WEB_URL', { infer: true }) };
   }
 }

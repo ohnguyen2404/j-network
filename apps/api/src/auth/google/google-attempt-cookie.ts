@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { SecretCookies } from '../secret-cookies.js';
-import type { GoogleAttempt } from './google-client.js';
+import { type GoogleAttempt, googleAttemptSchema } from './google-client.js';
 
 const NAME = 'google-attempt';
 const LIFETIME_SECONDS = 10 * 60;
@@ -26,5 +26,24 @@ export class GoogleAttemptCookie {
   set(response: Response, attempt: GoogleAttempt): void {
     const value = Buffer.from(JSON.stringify(attempt)).toString('base64url');
     this.cookies.set(response, NAME, value, LIFETIME_SECONDS);
+  }
+
+  /**
+   * Returns the values and deletes the cookie, so they are used at most once, also when the sign-in
+   * fails. Returns undefined when there is no cookie, or someone changed it.
+   */
+  take(request: Request, response: Response): GoogleAttempt | undefined {
+    const value = this.cookies.read(request, NAME);
+    this.cookies.clear(response, NAME);
+    return value === undefined ? undefined : parse(value);
+  }
+}
+
+function parse(value: string): GoogleAttempt | undefined {
+  try {
+    const json: unknown = JSON.parse(Buffer.from(value, 'base64url').toString());
+    return googleAttemptSchema.safeParse(json).data;
+  } catch {
+    return undefined;
   }
 }

@@ -1,4 +1,10 @@
-import { BadGatewayException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as oidc from 'openid-client';
 import { z } from 'zod';
@@ -18,6 +24,30 @@ export const googleAttemptSchema = z.object({
 });
 
 export type GoogleAttempt = z.infer<typeof googleAttemptSchema>;
+
+/** What Google says about the person. The names on the left are ours, so only this file knows Google's. */
+const googleProfileSchema = z
+  .object({
+    sub: z.string().min(1).max(255),
+    email: z.string(),
+    email_verified: z.boolean(),
+    name: z.string().optional(),
+  })
+  .transform((claims) => ({
+    id: claims.sub,
+    email: claims.email,
+    emailVerified: claims.email_verified,
+    name: claims.name,
+  }));
+
+export type GoogleProfile = z.infer<typeof googleProfileSchema>;
+
+/** The person clicked "Cancel" at Google. That is a choice and not a problem. */
+export class GoogleSignInCancelledException extends BadRequestException {
+  constructor() {
+    super('You cancelled signing in with Google.', { errorCode: 'GOOGLE_SIGN_IN_CANCELLED' });
+  }
+}
 
 /** One error for everything that goes wrong between us and Google. The log has the reason. */
 export class GoogleSignInFailedException extends BadGatewayException {
@@ -89,6 +119,47 @@ export class GoogleClient {
   }
 
   /**
+   * Checks what came back from Google and returns who the person is.
+   *
+   * BEST PRACTICE: believe nothing in the address, because anyone can type an address. It only brings
+   * a code. Who the person is comes from Google's own server, in a signed text (the "ID token").
+   *
+   * The library compares the state first, then exchanges the code, and then checks that the text
+   * - is signed with one of Google's keys,
+   * - was made by Google ("iss") and for our app ("aud"). Otherwise another website could take the
+   *   text that you gave it when you signed in there, and use it to log in here as you,
+   * - is not expired ("exp"), and has the nonce of this try.
+   */
+  async finish(requestUrl: string, attempt: GoogleAttempt | undefined): Promise<GoogleProfile> {
+    if (!attempt) {
+      // It took longer than 10 minutes, or this browser never started a sign-in.
+      throw this.failed({ code: 'NO_ATTEMPT' });
+    }
+    const configuration = await this.connect();
+
+    // Our address comes from the settings, as in email-links.ts, and only the part after "?" from
+    // the request.
+    const callbackUrl = new URL(this.config.get('GOOGLE_REDIRECT_URL', { infer: true }));
+    callbackUrl.search = new URL(requestUrl, callbackUrl).search;
+
+    try {
+      const tokens = await oidc.authorizationCodeGrant(configuration, callbackUrl, {
+        expectedState: attempt.state,
+        expectedNonce: attempt.nonce,
+        pkceCodeVerifier: attempt.codeVerifier,
+      });
+      // Google also sends an access token, a key for asking Google for more data. We don't need it,
+      // so we don't keep it: a key that isn't stored can't be stolen.
+      return googleProfileSchema.parse(tokens.claims());
+    } catch (error) {
+      if (error instanceof oidc.AuthorizationResponseError && error.error === 'access_denied') {
+        throw new GoogleSignInCancelledException();
+      }
+      throw this.failed(error);
+    }
+  }
+
+  /**
    * Reads Google's description of its own service: the addresses to use and where its keys are.
    *
    * BEST PRACTICE: do this at the first sign-in, not when the server starts. If Google had a problem
@@ -101,7 +172,15 @@ export class GoogleClient {
       this.config.get('GOOGLE_CLIENT_ID', { infer: true }),
       this.config.get('GOOGLE_CLIENT_SECRET', { infer: true }),
       undefined,
-      { [oidc.customFetch]: this.fetch, timeout: 5 }, // seconds, for every request to Google
+      {
+        [oidc.customFetch]: this.fetch,
+        timeout: 5, // seconds, for every request to Google
+
+        // BEST PRACTICE: check the signature of the ID token. The standard allows skipping it, because
+        // the text comes directly from Google over HTTPS, and the library skips it unless we ask. We
+        // check it anyway, so one mistake in the connection is not enough to fool us.
+        execute: [oidc.enableNonRepudiationChecks],
+      },
     );
     try {
       return await this.configuration;

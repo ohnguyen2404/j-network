@@ -1,0 +1,22 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+
+/** Keeps the cookies of our server between requests, as the browser of one person does. */
+export class GoogleBrowser {
+  private readonly agent: ReturnType<typeof request.agent>;
+
+  constructor(app: INestApplication) {
+    this.agent = request.agent(app.getHttpServer());
+  }
+
+  /** Clicks "Sign in with Google" and returns the address at Google. */
+  async start(): Promise<string> {
+    const response = await this.agent.get('/api/auth/google');
+    return response.headers.location ?? '';
+  }
+
+  /** Follows Google's redirect back to our server. */
+  async comeBack(callbackUrl: URL): Promise<request.Response> {
+    return this.agent.get(callbackUrl.pathname + callbackUrl.search);
+  }
+}
