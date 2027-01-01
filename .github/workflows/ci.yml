@@ -64,9 +64,9 @@ jobs:
         run: pnpm test
 
       # BEST PRACTICE: use the same compose.yaml as in development. The tests run on the same
-      # PostgreSQL version here, and there is no second place to update.
-      - name: Start PostgreSQL
-        run: docker compose up --detach --wait postgres
+      # PostgreSQL and Mailpit versions here, and there is no second place to update.
+      - name: Start PostgreSQL and Mailpit
+        run: docker compose up --detach --wait
 
       - name: Run the API tests
         run: pnpm test:api

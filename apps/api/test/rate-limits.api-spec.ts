@@ -113,6 +113,18 @@ describe('Limits for login and sign-up', () => {
     expect(result).toEqual([...Array.from({ length: 10 }, () => 201), 429]);
   });
 
+  it('stops the 6th request for a new password for one email, also for an unknown one', async () => {
+    const forgot = (email: string) => post('/api/auth/forgot-password', { email });
+
+    const known = await statuses(6, () => forgot('an@example.com'));
+    const unknown = await statuses(4, () => forgot('nobody@example.com'));
+
+    expect(known).toEqual([204, 204, 204, 204, 204, 429]);
+    // The "address" limit of 10 an hour counts both emails together.
+    expect(unknown).toEqual([204, 204, 204, 204]);
+    await expect(statuses(1, () => forgot('other@example.com'))).resolves.toEqual([429]);
+  });
+
   it('does not limit other endpoints', async () => {
     const result = await statuses(60, () => request(app.getHttpServer()).get('/api/health/live'));
 

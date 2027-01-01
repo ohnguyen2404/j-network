@@ -49,3 +49,21 @@ export const loginSchema = z.object({
 });
 
 export type Login = z.infer<typeof loginSchema>;
+
+/** The token from a link in one of our emails. */
+const linkTokenSchema = z.string().min(1).max(100);
+
+export const verifyEmailSchema = z.object({ token: linkTokenSchema });
+
+export type VerifyEmail = z.infer<typeof verifyEmailSchema>;
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: linkTokenSchema,
+  password: newPasswordSchema,
+});
+
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;

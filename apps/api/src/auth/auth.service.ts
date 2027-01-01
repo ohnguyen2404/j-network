@@ -10,6 +10,7 @@ import {
 import type { Account } from '../users/account.js';
 import { UsersService } from '../users/users.service.js';
 import type { Login, SignUp } from './auth.schemas.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -24,6 +25,7 @@ export class AuthService implements OnModuleInit {
 
   constructor(
     private readonly users: UsersService,
+    private readonly emailVerification: EmailVerificationService,
     private readonly passwordHasher: PasswordHasher,
     private readonly sessions: SessionsService,
   ) {}
@@ -47,6 +49,7 @@ export class AuthService implements OnModuleInit {
         errorCode: 'EMAIL_ALREADY_USED',
       });
     }
+    this.emailVerification.sendLink(account);
     return account;
   }
 

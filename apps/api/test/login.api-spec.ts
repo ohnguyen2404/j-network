@@ -34,7 +34,12 @@ describe('POST /api/auth/login', () => {
     const response = await login({ email: ' An@example.com', password: an.password });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ id: expect.any(String), email: an.email, name: 'An' });
+    expect(response.body).toEqual({
+      id: expect.any(String),
+      email: an.email,
+      name: 'An',
+      emailVerified: false,
+    });
     const token = /^session=([\w-]+);/.exec(response.headers['set-cookie']?.[0] ?? '')?.[1];
     await expect(app.get(SessionsService).findAccount(token!)).resolves.toEqual(response.body);
   });

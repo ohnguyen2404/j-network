@@ -61,21 +61,21 @@ Emails that the API sends in development are caught by Mailpit. Read them at <ht
 
 Run these from the top folder. Each one covers every app.
 
-| Command              | What it does                                                        |
-| -------------------- | ------------------------------------------------------------------- |
-| `pnpm install`       | Installs the dependencies                                           |
-| `pnpm dev`           | Starts the API and restarts it when a file changes                  |
-| `pnpm services:up`   | Starts PostgreSQL and Mailpit                                       |
-| `pnpm services:down` | Stops them and keeps the database's data                            |
-| `pnpm db:generate`   | Writes a migration after you change `schema.ts`                     |
-| `pnpm db:migrate`    | Runs the migrations that the database doesn't have yet              |
-| `pnpm build`         | Builds every app                                                    |
-| `pnpm typecheck`     | Checks the TypeScript types                                         |
-| `pnpm test`          | Runs the unit tests, which need nothing else                        |
-| `pnpm test:api`      | Runs the API tests. PostgreSQL must be running (`pnpm services:up`) |
-| `pnpm lint`          | Looks for likely bugs                                               |
-| `pnpm format`        | Formats every file                                                  |
-| `pnpm format:check`  | Checks the formatting, changes no files                             |
+| Command              | What it does                                           |
+| -------------------- | ------------------------------------------------------ |
+| `pnpm install`       | Installs the dependencies                              |
+| `pnpm dev`           | Starts the API and restarts it when a file changes     |
+| `pnpm services:up`   | Starts PostgreSQL and Mailpit                          |
+| `pnpm services:down` | Stops them and keeps the database's data               |
+| `pnpm db:generate`   | Writes a migration after you change `schema.ts`        |
+| `pnpm db:migrate`    | Runs the migrations that the database doesn't have yet |
+| `pnpm build`         | Builds every app                                       |
+| `pnpm typecheck`     | Checks the TypeScript types                            |
+| `pnpm test`          | Runs the unit tests, which need nothing else           |
+| `pnpm test:api`      | Runs the API tests. They need `pnpm services:up` first |
+| `pnpm lint`          | Looks for likely bugs                                  |
+| `pnpm format`        | Formats every file                                     |
+| `pnpm format:check`  | Checks the formatting, changes no files                |
 
 GitHub Actions runs the formatting check, the linter, the type check, all tests and the build for
 every pull request. The steps are in `.github/workflows/ci.yml`.

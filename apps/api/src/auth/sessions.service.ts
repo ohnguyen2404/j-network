@@ -1,12 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
-
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, lte } from 'drizzle-orm';
 
-import { DATABASE, type Database } from '../database/database.js';
+import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { sessions, users } from '../database/schema.js';
 import type { Account } from '../users/account.js';
 import { accountColumns } from '../users/users.service.js';
+import { createToken, hashToken } from './secret-token.js';
 
 /**
  * BEST PRACTICE: sessions must end by themselves. A stolen session key, or a login that someone
@@ -36,11 +35,7 @@ export class SessionsService {
       .delete(sessions)
       .where(and(eq(sessions.userId, userId), lte(sessions.expiresAt, new Date())));
 
-    // BEST PRACTICE: make keys with the random generator of the crypto module. Math.random() is
-    // not made for secrets: someone who sees a few of its numbers can calculate the next ones.
-    // 32 bytes have so many possible values that guessing one is hopeless.
-    const token = randomBytes(32).toString('base64url');
-
+    const token = createToken();
     await this.db.insert(sessions).values({
       tokenHash: hashToken(token),
       userId,
@@ -66,20 +61,8 @@ export class SessionsService {
     await this.db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
   }
 
-  /** Ends every session of a user, on all their devices. */
-  async endAll(userId: string): Promise<void> {
-    await this.db.delete(sessions).where(eq(sessions.userId, userId));
+  /** Ends every session of a user, on all their devices. It can be one step of a transaction. */
+  async endAll(userId: string, db: Database | Transaction = this.db): Promise<void> {
+    await db.delete(sessions).where(eq(sessions.userId, userId));
   }
-}
-
-/**
- * BEST PRACTICE: save only a hash of the token. Someone who reads the database, for example from
- * a lost backup, can't use the hashes to log in as our users.
- *
- * The fast SHA-256 is right here, although it is wrong for passwords. People choose passwords that
- * can be guessed, so each guess must be slow. Nobody can guess 32 random bytes, and this check
- * runs on every request, so it should be fast.
- */
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('base64url');
 }
