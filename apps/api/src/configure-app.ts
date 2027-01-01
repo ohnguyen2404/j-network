@@ -28,6 +28,20 @@ export function configureApp(app: NestExpressApplication): void {
     },
   });
 
+  // BEST PRACTICE: refuse changes that come from another website. The browser adds our login cookie
+  // to a request by itself, so a bad website could try to post in your name while you visit it.
+  // This attack is called cross-site request forgery (CSRF).
+  //
+  // Browsers say where a request comes from, in the headers Sec-Fetch-Site and Origin, and page
+  // scripts can't change those. NestJS checks them for every method that can change something. It
+  // doesn't check GET, so a GET endpoint must never change anything. Programs that are not browsers
+  // send neither header and are let through: they have no cookie of a visitor to misuse.
+  //
+  // The cookie's SameSite=Lax setting already stops most of these requests. We keep both, so one
+  // mistake is not enough to open the door. The older way, a secret "CSRF token" in every form,
+  // protects just as well but needs extra code in the web app.
+  app.enableCsrfProtection();
+
   // BEST PRACTICE: every API address starts with /api. The web app and the API can then share one
   // domain in production, so the browser needs no cross-origin (CORS) rules and cookies stay simple.
   app.setGlobalPrefix('api');

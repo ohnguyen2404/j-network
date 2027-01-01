@@ -1,0 +1,150 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+
+import { apiErrorSchema } from '../errors/api-error.js';
+import { type Account, accountSchema } from '../users/account.js';
+import { type Login, loginSchema, type SignUp, signUpSchema } from './auth.schemas.js';
+import { AuthService } from './auth.service.js';
+import { CurrentAccount } from './current-account.decorator.js';
+import { Public } from './public.decorator.js';
+import { RateLimitGuard, SIGN_UP_LIMIT } from './rate-limits.js';
+import { SessionCookie } from './session-cookie.js';
+import { SessionsService } from './sessions.service.js';
+
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessionCookie: SessionCookie,
+    private readonly sessions: SessionsService,
+  ) {}
+
+  @Public()
+  @Post('sign-up')
+  @UseGuards(RateLimitGuard)
+  @Throttle(SIGN_UP_LIMIT)
+  @SkipThrottle({ account: true })
+  @ApiOperation({ summary: 'Create an account with email and password' })
+  @ApiCreatedResponse({ description: 'The new account', standardSchema: accountSchema })
+  @ApiConflictResponse({
+    description: 'EMAIL_ALREADY_USED: this email already has an account',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  async signUp(@Body({ schema: signUpSchema }) body: SignUp): Promise<Account> {
+    return this.auth.signUp(body);
+  }
+
+  @Public()
+  @Post('login')
+  @UseGuards(RateLimitGuard)
+  // NestJS answers a POST with 201 "Created" unless we say something else.
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Log in. The answer sets the session cookie.' })
+  @ApiOkResponse({
+    description: 'The account that is now logged in',
+    standardSchema: accountSchema,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'WRONG_EMAIL_OR_PASSWORD: it does not say which of the two',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  async login(
+    @Body({ schema: loginSchema }) body: Login,
+    // "passthrough" lets us set the cookie here while NestJS still sends the answer.
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<Account> {
+    const { account, token } = await this.auth.login(body);
+    // The token goes only into the cookie. In the body, page scripts could read it.
+    this.sessionCookie.set(response, token);
+    return account;
+  }
+
+  /**
+   * BEST PRACTICE: end the session on the server, and don't only delete the cookie. Someone who
+   * copied the token earlier could go on using it if our table still had the session.
+   *
+   * It is public because logging out must always work. With a session that has already expired,
+   * the guard would answer "please log in first" and the old cookie would stay in the browser.
+   */
+  @Public()
+  // A POST, not a GET: browsers may open GET addresses by themselves, for example to load a page
+  // early, and other websites can cause them with a simple image. A GET must never change anything.
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Log out on this device' })
+  @ApiNoContentResponse({ description: 'This device is logged out' })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = this.sessionCookie.read(request);
+    if (token !== undefined) {
+      await this.sessions.end(token);
+    }
+    this.sessionCookie.clear(response);
+  }
+
+  /**
+   * BEST PRACTICE: give people a way to end every session. It is what they need after losing a
+   * phone, or when they think that someone else is using their account.
+   */
+  @Post('logout-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Log out on all devices, including this one' })
+  @ApiNoContentResponse({ description: 'All devices are logged out' })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  async logoutAll(
+    @CurrentAccount() account: Account,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.sessions.endAll(account.id);
+    this.sessionCookie.clear(response);
+  }
+
+  /** The web app asks this when it opens, because it can't read the session cookie itself. */
+  @Get('me')
+  // BEST PRACTICE: forbid saving private answers. Otherwise the browser could show the account of
+  // the last person from its memory, after they logged out on a shared computer.
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Who am I? Returns the account that is logged in.' })
+  @ApiOkResponse({ description: 'The account that is logged in', standardSchema: accountSchema })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  me(@CurrentAccount() account: Account): Account {
+    return account;
+  }
+}

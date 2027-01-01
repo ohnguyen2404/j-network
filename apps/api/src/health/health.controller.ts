@@ -12,6 +12,7 @@ import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse } from '@nes
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { Public } from '../auth/public.decorator.js';
 import { DATABASE, type Database } from '../database/database.js';
 import { apiErrorSchema } from '../errors/api-error.js';
 
@@ -30,7 +31,8 @@ const readyQuerySchema = z.object({
 });
 type ReadyQuery = z.infer<typeof readyQuerySchema>;
 
-/** Lets Docker, a load balancer or a person ask: "is the server working?" */
+/** Lets Docker, a load balancer or a person ask: "is the server working?" They have no account. */
+@Public()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

@@ -5,11 +5,13 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { Public } from '../src/auth/public.decorator.js';
 import { apiErrorSchema } from '../src/errors/api-error.js';
 import { AppLogger } from '../src/logging/app-logger.js';
 import { createTestApp } from './create-test-app.js';
 
 /** Exists only in this test. */
+@Public()
 @Controller('test-logs')
 class TestLogsController {
   private readonly logger = new Logger(TestLogsController.name);

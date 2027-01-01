@@ -2,6 +2,7 @@ import type { ModuleMetadata } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
 
 import { AppModule } from '../src/app.module.js';
 import type { Env } from '../src/config/env.schema.js';
@@ -10,7 +11,11 @@ import { configureApp } from '../src/configure-app.js';
 interface TestAppOptions extends Pick<ModuleMetadata, 'controllers' | 'providers'> {
   /** Shows how the app behaves in another environment, for example "production". */
   environment?: Env['NODE_ENV'];
+  /** Turns the limits for login and sign-up on. Most tests log in more often than a person. */
+  rateLimits?: boolean;
 }
+
+const firstTry = { totalHits: 1, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
 
 /**
  * Starts the whole application for a test. Call app.close() when the test file is done.
@@ -22,9 +27,15 @@ interface TestAppOptions extends Pick<ModuleMetadata, 'controllers' | 'providers
  */
 export async function createTestApp({
   environment = 'test',
+  rateLimits = false,
   ...extra
 }: TestAppOptions = {}): Promise<NestExpressApplication> {
-  const moduleRef = await Test.createTestingModule({ ...extra, imports: [AppModule] }).compile();
+  const builder = Test.createTestingModule({ ...extra, imports: [AppModule] });
+  if (!rateLimits) {
+    // The guard still runs, but its counter always says "this is the first try".
+    builder.overrideProvider(ThrottlerStorage).useValue({ increment: () => firstTry });
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   app.get(ConfigService).set('NODE_ENV', environment);
   configureApp(app);
