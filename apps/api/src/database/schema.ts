@@ -34,8 +34,9 @@ export const users = pgTable(
 
     name: text().notNull(),
 
-    // The name says "hash", so nobody expects to find a real password here.
-    passwordHash: text('password_hash').notNull(),
+    // The name says "hash", so nobody expects to find a real password here. It is empty for people
+    // who signed up with Google and never chose a password.
+    passwordHash: text('password_hash'),
 
     // Empty until the person opens the link we send. A time tells more than "yes" or "no", and costs
     // nothing extra. The column may be empty, so the older version of the app, which doesn't know

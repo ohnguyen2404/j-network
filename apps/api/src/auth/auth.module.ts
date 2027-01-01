@@ -8,9 +8,11 @@ import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { GoogleAccountsService } from './google/google-accounts.service.js';
 import { GoogleAttemptCookie } from './google/google-attempt-cookie.js';
 import { GOOGLE_FETCH, GoogleClient } from './google/google-client.js';
 import { GoogleController } from './google/google.controller.js';
+import { LinkedAccountsService } from './google/linked-accounts.service.js';
 import { OneTimeTokensService } from './one-time-tokens.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { PasswordResetService } from './password-reset.service.js';
@@ -27,8 +29,10 @@ import { SessionsService } from './sessions.service.js';
   providers: [
     AuthService,
     EmailVerificationService,
+    GoogleAccountsService,
     GoogleAttemptCookie,
     GoogleClient,
+    LinkedAccountsService,
     OneTimeTokensService,
     PasswordHasher,
     PasswordResetService,

@@ -82,4 +82,9 @@ export class OneTimeTokensService {
       .returning({ userId: oneTimeTokens.userId });
     return used?.userId;
   }
+
+  /** Makes every link that we sent to this user stop working. */
+  async cancelAll(transaction: Transaction, userId: string): Promise<void> {
+    await transaction.delete(oneTimeTokens).where(eq(oneTimeTokens.userId, userId));
+  }
 }

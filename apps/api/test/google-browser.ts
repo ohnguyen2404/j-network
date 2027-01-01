@@ -1,6 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 
+import type { GoogleStandIn } from './google-stand-in.js';
+
 /** Keeps the cookies of our server between requests, as the browser of one person does. */
 export class GoogleBrowser {
   private readonly agent: ReturnType<typeof request.agent>;
@@ -18,5 +20,15 @@ export class GoogleBrowser {
   /** Follows Google's redirect back to our server. */
   async comeBack(callbackUrl: URL): Promise<request.Response> {
     return this.agent.get(callbackUrl.pathname + callbackUrl.search);
+  }
+
+  /** The whole way: to Google, "Continue", and back. */
+  async signIn(google: GoogleStandIn): Promise<request.Response> {
+    return this.comeBack(google.approve(await this.start()));
+  }
+
+  /** Who our server thinks this person is. */
+  async me(): Promise<request.Response> {
+    return this.agent.get('/api/auth/me');
   }
 }

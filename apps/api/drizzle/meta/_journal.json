@@ -29,6 +29,13 @@
       "when": 1798818046850,
       "tag": "0003_add_linked_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798818346827,
+      "tag": "0004_allow_users_without_password",
+      "breakpoints": true
     }
   ]
 }

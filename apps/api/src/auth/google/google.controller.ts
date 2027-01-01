@@ -8,6 +8,9 @@ import type { Env } from '../../config/env.schema.js';
 import { Public } from '../public.decorator.js';
 import { RateLimitGuard } from '../rate-limits.js';
 import { RedirectErrorsFilter } from '../redirect-errors.filter.js';
+import { SessionCookie } from '../session-cookie.js';
+import { SessionsService } from '../sessions.service.js';
+import { GoogleAccountsService } from './google-accounts.service.js';
 import { GoogleAttemptCookie } from './google-attempt-cookie.js';
 import { GoogleClient } from './google-client.js';
 
@@ -15,8 +18,11 @@ import { GoogleClient } from './google-client.js';
 export class GoogleController {
   constructor(
     private readonly google: GoogleClient,
+    private readonly accounts: GoogleAccountsService,
     private readonly attemptCookie: GoogleAttemptCookie,
     private readonly config: ConfigService<Env, true>,
+    private readonly sessionCookie: SessionCookie,
+    private readonly sessions: SessionsService,
   ) {}
 
   /** The "Sign in with Google" button is a normal link to this address. */
@@ -57,8 +63,13 @@ export class GoogleController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ url: string }> {
     const attempt = this.attemptCookie.take(request, response);
-    // We now know who the person is at Google. The next commit logs them in.
-    await this.google.finish(request.originalUrl, attempt);
+    const profile = await this.google.finish(request.originalUrl, attempt);
+    const account = await this.accounts.signIn(profile);
+
+    // BEST PRACTICE: from here on it is the same as a login with a password: our own session in our
+    // own cookie. Google only says who someone is. Logging out, expiry and "all devices" are our
+    // job, and they work the same for everyone.
+    this.sessionCookie.set(response, await this.sessions.create(account.id));
     return { url: this.config.get('WEB_URL', { infer: true }) };
   }
 }

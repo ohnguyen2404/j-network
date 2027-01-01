@@ -64,7 +64,8 @@ export class AuthService implements OnModuleInit {
     const user = await this.users.findForLogin(email);
 
     // BEST PRACTICE: do the same slow work when the email is unknown. If we answered at once, an
-    // attacker could measure the time and learn which emails have an account.
+    // attacker could measure the time and learn which emails have an account. The same happens for
+    // people who have no password because they use Google.
     const passwordHash = user?.passwordHash ?? this.unknownUserHash;
     const isCorrect = await this.passwordHasher.verify(passwordHash, password);
 

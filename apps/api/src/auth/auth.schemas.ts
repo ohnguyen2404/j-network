@@ -4,7 +4,7 @@ import { z } from 'zod';
  * BEST PRACTICE: bring the email into one form before using it. People type "An@Example.com " on
  * a phone and "an@example.com" on a laptop, and must reach the same account both times.
  */
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
@@ -24,17 +24,19 @@ const emailSchema = z
  */
 const newPasswordSchema = z.string().min(15).max(128).meta({ example: 'four random words here' });
 
+// Control characters are invisible, and PostgreSQL can't save one of them (the zero character).
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^\P{Cc}*$/u, 'Must not contain control characters')
+  .meta({ example: 'An' });
+
 export const signUpSchema = z.object({
   email: emailSchema,
   password: newPasswordSchema,
-  // Control characters are invisible, and PostgreSQL can't save one of them (the zero character).
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    .regex(/^\P{Cc}*$/u, 'Must not contain control characters')
-    .meta({ example: 'An' }),
+  name: nameSchema,
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;

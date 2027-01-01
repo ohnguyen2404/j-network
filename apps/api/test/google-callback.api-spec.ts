@@ -6,6 +6,7 @@ import { GoogleClient } from '../src/auth/google/google-client.js';
 import { createTestApp } from './create-test-app.js';
 import { GoogleBrowser } from './google-browser.js';
 import { GoogleStandIn } from './google-stand-in.js';
+import { resetDatabase } from './reset-database.js';
 
 const failedUrl = 'https://j-network.test/login?error=GOOGLE_SIGN_IN_FAILED';
 
@@ -19,7 +20,8 @@ describe('GET /api/auth/google/callback', () => {
     app = await createTestApp({ google });
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await resetDatabase(app);
     browser = new GoogleBrowser(app);
     warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });

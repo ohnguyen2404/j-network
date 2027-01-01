@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { users } from '../database/schema.js';
@@ -28,8 +28,11 @@ export class UsersService {
    * free?" and then saved, a second sign-up could slip in between the two steps. This is called a
    * race condition. Here the unique rule of the table decides, and only one of them can win.
    */
-  async create(user: typeof users.$inferInsert): Promise<Account | undefined> {
-    const [account] = await this.db
+  async create(
+    user: typeof users.$inferInsert,
+    db: Database | Transaction = this.db,
+  ): Promise<Account | undefined> {
+    const [account] = await db
       .insert(users)
       .values(user)
       .onConflictDoNothing({ target: users.email })
@@ -45,10 +48,13 @@ export class UsersService {
     return account;
   }
 
-  /** The only query that returns the password hash. Login needs it, and nothing else does. */
+  /**
+   * The only query that returns the password hash. Login needs it, and nothing else does. The hash is
+   * null when the person has no password and logs in with Google.
+   */
   async findForLogin(
     email: string,
-  ): Promise<{ account: Account; passwordHash: string } | undefined> {
+  ): Promise<{ account: Account; passwordHash: string | null } | undefined> {
     const [found] = await this.db
       .select({ account: accountColumns, passwordHash: users.passwordHash })
       .from(users)
@@ -61,6 +67,23 @@ export class UsersService {
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, userId));
+  }
+
+  /**
+   * Gives an account that was never verified to the person who owns its email address. The password
+   * goes away, because someone else may have chosen it. Returns undefined when there is no such
+   * account, or when its address is already verified.
+   */
+  async takeOverUnverified(
+    transaction: Transaction,
+    { email, name }: { email: string; name: string },
+  ): Promise<Account | undefined> {
+    const [account] = await transaction
+      .update(users)
+      .set({ name, passwordHash: null, emailVerifiedAt: new Date() })
+      .where(and(eq(users.email, email), isNull(users.emailVerifiedAt)))
+      .returning(accountColumns);
+    return account;
   }
 
   /**
