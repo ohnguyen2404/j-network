@@ -1,4 +1,5 @@
 import type { Account } from '@j-network/api';
+import { Link } from 'react-router';
 
 import { useLogOut } from '@/account/session';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,12 @@ export function AccountMenu({ account }: { account: Account }) {
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="truncate text-sm font-medium">{account.name}</span>
+      <Link
+        to={`/profiles/${account.id}`}
+        className="truncate text-sm font-medium underline-offset-4 hover:underline"
+      >
+        {account.name}
+      </Link>
       <Button variant="outline" disabled={logOut.isPending} onClick={() => logOut.mutate()}>
         {logOut.isError ? 'Log out failed. Try again' : 'Log out'}
       </Button>

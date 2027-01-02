@@ -8,6 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 
 import { ApiFailure, callApi } from '@/api/call-api';
 
@@ -29,6 +30,8 @@ export const accountQuery = queryOptions({
       throw error;
     }
   },
+  // Several parts of a page need the account. Within a minute they share one answer.
+  staleTime: 60_000,
 });
 
 /** The account that is logged in. Layout shows a page only after this is known. */
@@ -37,8 +40,8 @@ export function useAccount(): Account | null {
 }
 
 /** Call this when we learn who is logged in from another answer than the one to "me". */
-async function setAccount(client: QueryClient, account: Account): Promise<void> {
-  // A question that is still on its way was asked before the login, so its answer is outdated.
+async function setAccount(client: QueryClient, account: Account | null): Promise<void> {
+  // A question that is still on its way was asked before the change, so its answer is outdated.
   await client.cancelQueries(accountQuery);
   client.setQueryData(accountQuery.queryKey, account);
 }
@@ -49,9 +52,9 @@ async function setAccount(client: QueryClient, account: Account): Promise<void> 
  * BEST PRACTICE: forget everything that was loaded, not only the name. On a shared computer the next
  * person could otherwise see the private data of the last one for a moment.
  */
-export function forgetAccount(client: QueryClient): void {
+async function forgetAccount(client: QueryClient): Promise<void> {
+  await setAccount(client, null);
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== accountQuery.queryKey[0] });
-  client.setQueryData(accountQuery.queryKey, null);
 }
 
 const logIn = (login: Login) => callApi<Account>('POST', '/auth/login', login);
@@ -80,9 +83,14 @@ export function useSignUp() {
 
 export function useLogOut() {
   const client = useQueryClient();
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: () => callApi('POST', '/auth/logout'),
-    onSuccess: () => forgetAccount(client),
+    onSuccess: async () => {
+      // Leave first. MembersOnly would otherwise bring the next person who logs in back to this page.
+      await navigate('/');
+      await forgetAccount(client);
+    },
   });
 }
 
@@ -91,7 +99,7 @@ export function createQueryClient(): QueryClient {
   // A session can end at any time. Whichever request notices it first, the whole app reacts.
   const onError = (error: Error) => {
     if (isLoggedOut(error)) {
-      forgetAccount(client);
+      void forgetAccount(client);
     }
   };
   const client = new QueryClient({

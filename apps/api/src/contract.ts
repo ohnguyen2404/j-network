@@ -11,5 +11,6 @@
 export type { LoginMethods, SignUp, Login, ChangePassword } from './auth/auth.schemas.js';
 export type { GoogleUrl } from './auth/google/google.schemas.js';
 export type { ApiError, ApiErrorDetail } from './errors/api-error.js';
+export type { EditProfile } from './profiles/profiles.schemas.js';
 export type { Account } from './users/account.js';
 export type { Profile } from './users/profile.js';
