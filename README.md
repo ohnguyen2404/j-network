@@ -4,10 +4,10 @@ A Facebook-like web app, built one small step at a time to learn backend develop
 
 ## What is in this repository
 
-| Path        | What it is                                          |
-| ----------- | --------------------------------------------------- |
-| `apps/api/` | The API server (NestJS)                             |
-| `apps/web/` | The web app (React). Added in a later pull request. |
+| Path        | What it is              |
+| ----------- | ----------------------- |
+| `apps/api/` | The API server (NestJS) |
+| `apps/web/` | The web app (React)     |
 
 ## What you need
 
@@ -50,13 +50,15 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Then open <http://localhost:3000/api/health/live>. It answers `{"status":"ok"}`.
+Then open the web app at <http://localhost:5173>.
+
+The API runs beside it. <http://localhost:3000/api/health/live> answers `{"status":"ok"}`, and
 <http://localhost:3000/api/health/ready> also checks the database.
 
 Read about every endpoint, and try it in the browser, at <http://localhost:3000/api/docs>.
 
-To sign in with Google, create a free client as `apps/api/.env.example` describes, restart the API,
-and open <http://localhost:3000/api/auth/google>. Everything else works without it.
+To sign in with Google, create a free client as `apps/api/.env.example` describes and restart the
+API. Everything else works without it.
 
 Emails that the API sends in development are caught by Mailpit. Read them at <http://localhost:8025>.
 
@@ -64,21 +66,22 @@ Emails that the API sends in development are caught by Mailpit. Read them at <ht
 
 Run these from the top folder. Each one covers every app.
 
-| Command              | What it does                                           |
-| -------------------- | ------------------------------------------------------ |
-| `pnpm install`       | Installs the dependencies                              |
-| `pnpm dev`           | Starts the API and restarts it when a file changes     |
-| `pnpm services:up`   | Starts PostgreSQL and Mailpit                          |
-| `pnpm services:down` | Stops them and keeps the database's data               |
-| `pnpm db:generate`   | Writes a migration after you change `schema.ts`        |
-| `pnpm db:migrate`    | Runs the migrations that the database doesn't have yet |
-| `pnpm build`         | Builds every app                                       |
-| `pnpm typecheck`     | Checks the TypeScript types                            |
-| `pnpm test`          | Runs the unit tests, which need nothing else           |
-| `pnpm test:api`      | Runs the API tests. They need `pnpm services:up` first |
-| `pnpm lint`          | Looks for likely bugs                                  |
-| `pnpm format`        | Formats every file                                     |
-| `pnpm format:check`  | Checks the formatting, changes no files                |
+| Command              | What it does                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `pnpm install`       | Installs the dependencies                                                                 |
+| `pnpm dev`           | Starts the API and the web app, and follows changes                                       |
+| `pnpm services:up`   | Starts PostgreSQL and Mailpit                                                             |
+| `pnpm services:down` | Stops them and keeps the database's data                                                  |
+| `pnpm db:generate`   | Writes a migration after you change `schema.ts`                                           |
+| `pnpm db:migrate`    | Runs the migrations that the database doesn't have yet                                    |
+| `pnpm build`         | Builds every app                                                                          |
+| `pnpm typecheck`     | Checks the TypeScript types                                                               |
+| `pnpm test`          | Runs the unit tests, which need nothing else                                              |
+| `pnpm test:api`      | Runs the API tests. They need `pnpm services:up` first                                    |
+| `pnpm test:e2e`      | Builds both apps and runs the browser test. It needs `pnpm services:up` and Google Chrome |
+| `pnpm lint`          | Looks for likely bugs                                                                     |
+| `pnpm format`        | Formats every file                                                                        |
+| `pnpm format:check`  | Checks the formatting, changes no files                                                   |
 
 GitHub Actions runs the formatting check, the linter, the type check, all tests and the build for
 every pull request. The steps are in `.github/workflows/ci.yml`.

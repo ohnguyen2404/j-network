@@ -4,6 +4,11 @@
   "private": true,
   "description": "The J-Network API server",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/contract.ts"
+    }
+  },
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",

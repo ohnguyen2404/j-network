@@ -1,5 +1,8 @@
 dist
 coverage
+test-results
 pnpm-lock.yaml
 # Written by drizzle-kit
 apps/api/drizzle
+# Copied in by the shadcn/ui command
+apps/web/src/components/ui

@@ -22,5 +22,20 @@
     // A NestJS module is often an empty class: all its information is in the @Module() decorator.
     "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**"]
+  "overrides": [
+    {
+      // The web app gets the rules for React, and the ones that keep a page usable with a keyboard
+      // or a screen reader ("a11y" is short for accessibility).
+      "files": ["apps/web/**"],
+      "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "react", "jsx-a11y"],
+      "rules": {
+        // Vite and TypeScript add the import of React by themselves.
+        "react/react-in-jsx-scope": "off",
+        // "import './index.css'" has no name on purpose.
+        "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+      }
+    }
+  ],
+  // src/components/ui holds the components of shadcn/ui, copied in by its command.
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", "apps/web/src/components/ui/**"]
 }

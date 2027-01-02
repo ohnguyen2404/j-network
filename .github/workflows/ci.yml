@@ -73,3 +73,7 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # The last check, because it uses everything above: the built apps and the services.
+      - name: Run the browser test
+        run: pnpm --filter @j-network/web run test:e2e

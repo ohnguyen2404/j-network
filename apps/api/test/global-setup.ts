@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url';
+
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client } from 'pg';
 
 import { TEST_DATABASE_URL } from './test-database.js';
+
+// A full path, because the browser test of the web app runs this file from another folder.
+const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
 
 /** Runs once before all API tests: creates the test database if needed and updates its tables. */
 export default async function setup(): Promise<void> {
@@ -21,7 +26,7 @@ export default async function setup(): Promise<void> {
   // here, in a test, and not during a deployment.
   const db = drizzle(TEST_DATABASE_URL);
   try {
-    await migrate(db, { migrationsFolder: './drizzle' });
+    await migrate(db, { migrationsFolder });
   } finally {
     await db.$client.end();
   }
