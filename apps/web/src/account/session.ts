@@ -1,4 +1,4 @@
-import type { Account } from '@j-network/api';
+import type { Account, Login, SignUp } from '@j-network/api';
 import {
   MutationCache,
   QueryCache,
@@ -36,6 +36,13 @@ export function useAccount(): Account | null {
   return useQuery(accountQuery).data ?? null;
 }
 
+/** Call this when we learn who is logged in from another answer than the one to "me". */
+async function setAccount(client: QueryClient, account: Account): Promise<void> {
+  // A question that is still on its way was asked before the login, so its answer is outdated.
+  await client.cancelQueries(accountQuery);
+  client.setQueryData(accountQuery.queryKey, account);
+}
+
 /**
  * Call this when someone is logged out.
  *
@@ -45,6 +52,30 @@ export function useAccount(): Account | null {
 export function forgetAccount(client: QueryClient): void {
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== accountQuery.queryKey[0] });
   client.setQueryData(accountQuery.queryKey, null);
+}
+
+const logIn = (login: Login) => callApi<Account>('POST', '/auth/login', login);
+
+export function useLogIn() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: logIn,
+    onSuccess: (account) => setAccount(client, account),
+  });
+}
+
+/** Creates the account and logs in. Returns null when only the login didn't work. */
+export function useSignUp() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (signUp: SignUp): Promise<Account | null> => {
+      await callApi('POST', '/auth/sign-up', signUp);
+      // From here on the account exists. An error now must not look like a failed sign-up, because
+      // the next try would say that the email is already used.
+      return logIn(signUp).catch(() => null);
+    },
+    onSuccess: (account) => account && setAccount(client, account),
+  });
 }
 
 export function useLogOut() {

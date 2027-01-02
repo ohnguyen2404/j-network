@@ -1,4 +1,7 @@
+import { Link } from 'react-router';
+
 import { useAccount } from '@/account/session';
+import { Button } from '@/components/ui/button';
 
 export function HomePage() {
   const account = useAccount();
@@ -14,6 +17,11 @@ export function HomePage() {
           ? 'Posts from you and your friends will appear here.'
           : 'A place to share news with your friends.'}
       </p>
+      {!account && (
+        <Button asChild size="lg" className="mt-6">
+          <Link to="/sign-up">Create an account</Link>
+        </Button>
+      )}
     </>
   );
 }

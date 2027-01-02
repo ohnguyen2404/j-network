@@ -19,6 +19,11 @@ export function Layout() {
             J-Network
           </Link>
           {account.data && <AccountMenu account={account.data} />}
+          {account.data === null && (
+            <Button asChild variant="outline">
+              <Link to="/login">Log in</Link>
+            </Button>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8">
