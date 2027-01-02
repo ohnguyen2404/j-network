@@ -7,13 +7,14 @@ import { DatabaseModule } from './database/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { ProfilesModule } from './profiles/profiles.module.js';
 
 /**
  * The root module: the list of features the server is made of.
  *
- * BEST PRACTICE: one module for each feature (health and accounts now, later posts and chat). A feature
- * keeps its files together and shares only what it exports, like a folder of components with an
- * index file in a front-end project.
+ * BEST PRACTICE: one module for each feature (health, accounts and profiles now, later posts and
+ * chat). A feature keeps its files together and shares only what it exports, like a folder of
+ * components with an index file in a front-end project.
  */
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { MailModule } from './mail/mail.module.js';
     HealthModule,
     MailModule,
     AuthModule,
+    ProfilesModule,
   ],
 })
 export class AppModule {}

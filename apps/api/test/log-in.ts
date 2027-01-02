@@ -2,12 +2,13 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 
 import { AuthService } from '../src/auth/auth.service.js';
+import type { Account } from '../src/users/account.js';
 
 const password = 'four random words here';
 
-/** Creates an account that logIn() can use. */
-export async function createAccount(app: INestApplication, email: string): Promise<void> {
-  await app.get(AuthService).signUp({ email, password, name: email.split('@')[0] ?? email });
+/** Creates an account that logIn() can use, and returns it. */
+export async function createAccount(app: INestApplication, email: string): Promise<Account> {
+  return app.get(AuthService).signUp({ email, password, name: email.split('@')[0] ?? email });
 }
 
 /** Logs in like a browser and returns the cookie to send with the next requests. */

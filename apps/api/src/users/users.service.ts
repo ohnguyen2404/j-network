@@ -4,6 +4,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { users } from '../database/schema.js';
 import type { Account } from './account.js';
+import type { Profile } from './profile.js';
 
 /**
  * BEST PRACTICE: name the columns you need, and don't load the whole row. The password hash then
@@ -15,6 +16,9 @@ export const accountColumns = {
   name: users.name,
   emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`,
 };
+
+/** Only public columns. Queries about other people use these, so an email never leaves the database. */
+const profileColumns = { id: users.id, name: users.name };
 
 /** All queries on the users table. Other features ask this class and don't write their own. */
 @Injectable()
@@ -46,6 +50,21 @@ export class UsersService {
       .from(users)
       .where(eq(users.email, email));
     return account;
+  }
+
+  async findProfile(userId: string): Promise<Profile | undefined> {
+    const [profile] = await this.db.select(profileColumns).from(users).where(eq(users.id, userId));
+    return profile;
+  }
+
+  /** Whoever calls this must have checked that the person may change this name. */
+  async rename(userId: string, name: string): Promise<Profile | undefined> {
+    const [profile] = await this.db
+      .update(users)
+      .set({ name })
+      .where(eq(users.id, userId))
+      .returning(profileColumns);
+    return profile;
   }
 
   /**

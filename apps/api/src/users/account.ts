@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * What people see about their own account. The email is private, so other people get a different,
- * smaller shape (the profile, in a later pull request).
+ * smaller shape: the Profile in profile.ts.
  */
 export const accountSchema = z.object({
   id: z.uuid(),
