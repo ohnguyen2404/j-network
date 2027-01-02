@@ -15,6 +15,11 @@ const messages = new Map([
     'EMAIL_ALREADY_USED',
     'Your email already has an account here. Log in with your password. You can then link Google in the settings.',
   ],
+  ['GOOGLE_ALREADY_LINKED', 'Your account already has a linked Google account. Unlink it first.'],
+  [
+    'GOOGLE_ACCOUNT_USED_BY_SOMEONE_ELSE',
+    'This Google account belongs to another J-Network account.',
+  ],
   ['TOO_MANY_REQUESTS', 'Too many tries. Please wait a few minutes and try again.'],
 ]);
 

@@ -81,11 +81,12 @@ export function useSignUp() {
   });
 }
 
-export function useLogOut() {
+/** Logs out on this device, or on all of them with the other address. */
+export function useLogOut(path: '/auth/logout' | '/auth/logout-all' = '/auth/logout') {
   const client = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: () => callApi('POST', '/auth/logout'),
+    mutationFn: () => callApi('POST', path),
     onSuccess: async () => {
       // Leave first. MembersOnly would otherwise bring the next person who logs in back to this page.
       await navigate('/');

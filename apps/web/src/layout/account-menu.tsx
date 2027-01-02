@@ -16,6 +16,9 @@ export function AccountMenu({ account }: { account: Account }) {
       >
         {account.name}
       </Link>
+      <Button asChild variant="ghost">
+        <Link to="/settings">Settings</Link>
+      </Button>
       <Button variant="outline" disabled={logOut.isPending} onClick={() => logOut.mutate()}>
         {logOut.isError ? 'Log out failed. Try again' : 'Log out'}
       </Button>

@@ -10,6 +10,7 @@ import { LoginPage } from './pages/login-page';
 import { NotFoundPage } from './pages/not-found-page';
 import { ProfilePage } from './pages/profile-page';
 import { ResetPasswordPage } from './pages/reset-password-page';
+import { SettingsPage } from './pages/settings-page';
 import { SignUpPage } from './pages/sign-up-page';
 import { VerifyEmailPage } from './pages/verify-email-page';
 
@@ -29,7 +30,10 @@ export const routes: RouteObject[] = [
       },
       {
         element: <MembersOnly />,
-        children: [{ path: 'profiles/:id', element: <ProfilePage /> }],
+        children: [
+          { path: 'profiles/:id', element: <ProfilePage /> },
+          { path: 'settings', element: <SettingsPage /> },
+        ],
       },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       // The addresses in our emails. People can open them whether they are logged in or not.
