@@ -18,6 +18,7 @@
     "typecheck": "pnpm --recursive --if-present run typecheck",
     "test": "pnpm --recursive --if-present run test",
     "test:api": "pnpm --filter @j-network/api run test:api",
+    "test:e2e": "pnpm build && pnpm --filter @j-network/web run test:e2e",
     "lint": "oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

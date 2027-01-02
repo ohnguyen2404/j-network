@@ -21,10 +21,12 @@ export default defineConfig({
     strictPort: true,
     proxy,
   },
+  // "vite preview" serves the built files, as the browser test needs them.
+  preview: { proxy },
   test: {
     include: ['src/**/*.spec.{ts,tsx}'],
     // These tests run in Node.js, and jsdom plays the part of the browser. That is fast, but it
-    // draws nothing, so it can't tell whether a page looks right.
+    // draws nothing, so e2e/ has one test in a real browser too.
     environment: 'jsdom',
     setupFiles: './test/set-up.ts',
   },
