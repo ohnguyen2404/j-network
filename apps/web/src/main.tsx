@@ -3,8 +3,8 @@ import './index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
 
+import { App } from './app';
 import { routes } from './routes';
 
 const root = document.getElementById('root');
@@ -14,6 +14,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={createBrowserRouter(routes)} />
+    <App router={createBrowserRouter(routes)} />
   </StrictMode>,
 );

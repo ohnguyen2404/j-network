@@ -1,7 +1,12 @@
 import { screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 
+import { fakeApi } from '../test/fake-api';
 import { renderApp } from '../test/render-app';
+
+beforeEach(() => {
+  fakeApi({});
+});
 
 it('shows the home page', async () => {
   renderApp('/');
