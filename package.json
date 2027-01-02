@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter @j-network/api run dev",
+    "dev": "pnpm --recursive --parallel run dev",
     "services:up": "docker compose up --detach --wait",
     "services:down": "docker compose down",
     "db:generate": "pnpm --filter @j-network/api run db:generate",

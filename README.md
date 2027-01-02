@@ -4,10 +4,10 @@ A Facebook-like web app, built one small step at a time to learn backend develop
 
 ## What is in this repository
 
-| Path        | What it is                                          |
-| ----------- | --------------------------------------------------- |
-| `apps/api/` | The API server (NestJS)                             |
-| `apps/web/` | The web app (React). Added in a later pull request. |
+| Path        | What it is              |
+| ----------- | ----------------------- |
+| `apps/api/` | The API server (NestJS) |
+| `apps/web/` | The web app (React)     |
 
 ## What you need
 
@@ -50,7 +50,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Then open <http://localhost:3000/api/health/live>. It answers `{"status":"ok"}`.
+Then open the web app at <http://localhost:5173>.
+
+The API runs beside it. <http://localhost:3000/api/health/live> answers `{"status":"ok"}`, and
 <http://localhost:3000/api/health/ready> also checks the database.
 
 Read about every endpoint, and try it in the browser, at <http://localhost:3000/api/docs>.
@@ -67,7 +69,7 @@ Run these from the top folder. Each one covers every app.
 | Command              | What it does                                           |
 | -------------------- | ------------------------------------------------------ |
 | `pnpm install`       | Installs the dependencies                              |
-| `pnpm dev`           | Starts the API and restarts it when a file changes     |
+| `pnpm dev`           | Starts the API and the web app, and follows changes    |
 | `pnpm services:up`   | Starts PostgreSQL and Mailpit                          |
 | `pnpm services:down` | Stops them and keeps the database's data               |
 | `pnpm db:generate`   | Writes a migration after you change `schema.ts`        |
