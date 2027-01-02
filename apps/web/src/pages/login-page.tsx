@@ -18,6 +18,8 @@ export function LoginPage() {
       footer={
         <>
           New here? <TextLink to="/sign-up">Create an account</TextLink>
+          <br />
+          <TextLink to="/forgot-password">Forgot your password?</TextLink>
         </>
       }
     >

@@ -3,10 +3,13 @@ import type { RouteObject } from 'react-router';
 import { GuestsOnly } from './account/guests-only';
 import { Layout } from './layout/layout';
 import { ErrorPage } from './pages/error-page';
+import { ForgotPasswordPage } from './pages/forgot-password-page';
 import { HomePage } from './pages/home-page';
 import { LoginPage } from './pages/login-page';
 import { NotFoundPage } from './pages/not-found-page';
+import { ResetPasswordPage } from './pages/reset-password-page';
 import { SignUpPage } from './pages/sign-up-page';
+import { VerifyEmailPage } from './pages/verify-email-page';
 
 /** Every page and its address. The tests open the same list, without a real address bar. */
 export const routes: RouteObject[] = [
@@ -22,6 +25,10 @@ export const routes: RouteObject[] = [
           { path: 'sign-up', element: <SignUpPage /> },
         ],
       },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      // The addresses in our emails. People can open them whether they are logged in or not.
+      { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
