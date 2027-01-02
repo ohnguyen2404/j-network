@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
 
+import { GoogleButton } from '@/account/google-button';
 import { useSignUp } from '@/account/session';
 import { FailureMessage } from '@/components/failure-message';
 import { FormField } from '@/components/form-field';
@@ -22,6 +23,7 @@ export function SignUpPage() {
         </>
       }
     >
+      <GoogleButton />
       <FailureMessage error={signUp.error} />
       <form
         className="space-y-4"

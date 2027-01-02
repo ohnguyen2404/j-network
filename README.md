@@ -57,8 +57,8 @@ The API runs beside it. <http://localhost:3000/api/health/live> answers `{"statu
 
 Read about every endpoint, and try it in the browser, at <http://localhost:3000/api/docs>.
 
-To sign in with Google, create a free client as `apps/api/.env.example` describes, restart the API,
-and open <http://localhost:3000/api/auth/google>. Everything else works without it.
+To sign in with Google, create a free client as `apps/api/.env.example` describes and restart the
+API. Everything else works without it.
 
 Emails that the API sends in development are caught by Mailpit. Read them at <http://localhost:8025>.
 

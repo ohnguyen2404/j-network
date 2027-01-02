@@ -1,3 +1,5 @@
+import { GoogleButton } from '@/account/google-button';
+import { GoogleFailure } from '@/account/google-failure';
 import { useLogIn } from '@/account/session';
 import { FailureMessage } from '@/components/failure-message';
 import { FormField } from '@/components/form-field';
@@ -19,6 +21,8 @@ export function LoginPage() {
         </>
       }
     >
+      {logIn.isIdle && <GoogleFailure />}
+      <GoogleButton />
       <FailureMessage error={logIn.error} />
       <form
         className="space-y-4"
