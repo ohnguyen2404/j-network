@@ -10,6 +10,7 @@ import type { ForgotPassword, ResetPassword } from './auth.schemas.js';
 import { createEmailLink, LinkNotValidException } from './email-links.js';
 import { OneTimeTokensService } from './one-time-tokens.service.js';
 import { PasswordHasher } from './password-hasher.js';
+import { SecurityEmailsService } from './security-emails.service.js';
 import { SessionsService } from './sessions.service.js';
 
 /**
@@ -24,6 +25,7 @@ export class PasswordResetService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly mail: MailService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly securityEmails: SecurityEmailsService,
     private readonly sessions: SessionsService,
     private readonly tokens: OneTimeTokensService,
     private readonly users: UsersService,
@@ -82,19 +84,7 @@ export class PasswordResetService {
       return this.users.resetPassword(transaction, userId, passwordHash);
     });
 
-    // BEST PRACTICE: tell people when their password has changed. If it wasn't them, this email is
-    // how they find out.
-    this.background.run('send the password changed email', () =>
-      this.mail.send({
-        to: account.email,
-        subject: 'Your password was changed',
-        text: [
-          'The password of your J-Network account was changed, and all devices were logged out.',
-          "If it wasn't you, choose a new password now:",
-          new URL('/forgot-password', this.webUrl).href,
-        ].join('\n\n'),
-      }),
-    );
+    this.securityEmails.passwordChanged(account);
   }
 
   private get webUrl(): string {

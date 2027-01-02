@@ -22,6 +22,20 @@
       "when": 1798817084420,
       "tag": "0002_add_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798818046850,
+      "tag": "0003_add_linked_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798818346827,
+      "tag": "0004_allow_users_without_password",
+      "breakpoints": true
     }
   ]
 }

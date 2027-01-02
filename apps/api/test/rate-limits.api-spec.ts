@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 
 import { PasswordHasher } from '../src/auth/password-hasher.js';
 import { createTestApp } from './create-test-app.js';
-import { createAccount } from './log-in.js';
+import { createAccount, logIn } from './log-in.js';
 import { resetDatabase } from './reset-database.js';
 
 const MINUTE = 60_000;
@@ -123,6 +123,21 @@ describe('Limits for login and sign-up', () => {
     // The "address" limit of 10 an hour counts both emails together.
     expect(unknown).toEqual([204, 204, 204, 204]);
     await expect(statuses(1, () => forgot('other@example.com'))).resolves.toEqual([429]);
+  });
+
+  it('stops the 11th wrong password of someone who is logged in, also from other devices', async () => {
+    verify.mockResolvedValue(true);
+    const [phone, laptop] = [
+      await logIn(app, 'an@example.com'),
+      await logIn(app, 'an@example.com'),
+    ];
+    verify.mockResolvedValue(false);
+    const unlink = (cookie: string) =>
+      post('/api/auth/google/unlink', { password: 'a wrong password' }).set('Cookie', cookie);
+
+    const result = await statuses(11, (i) => unlink(i % 2 === 0 ? phone : laptop));
+
+    expect(result).toEqual([...Array.from({ length: 10 }, () => 403), 429]);
   });
 
   it('does not limit other endpoints', async () => {

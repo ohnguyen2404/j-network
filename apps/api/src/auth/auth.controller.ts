@@ -14,6 +14,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -26,9 +27,13 @@ import type { Request, Response } from 'express';
 import { apiErrorSchema } from '../errors/api-error.js';
 import { type Account, accountSchema } from '../users/account.js';
 import {
+  type ChangePassword,
+  changePasswordSchema,
   type ForgotPassword,
   forgotPasswordSchema,
   type Login,
+  type LoginMethods,
+  loginMethodsSchema,
   loginSchema,
   type ResetPassword,
   resetPasswordSchema,
@@ -41,8 +46,10 @@ import { AuthService } from './auth.service.js';
 import { CurrentAccount } from './current-account.decorator.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { PasswordsService } from './passwords.service.js';
 import { Public } from './public.decorator.js';
 import {
+  CONFIRM_PASSWORD_LIMIT,
   EMAIL_LIMIT,
   FORGOT_PASSWORD_LIMIT,
   RateLimitGuard,
@@ -57,6 +64,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly emailVerification: EmailVerificationService,
     private readonly passwordReset: PasswordResetService,
+    private readonly passwords: PasswordsService,
     private readonly sessionCookie: SessionCookie,
     private readonly sessions: SessionsService,
   ) {}
@@ -160,6 +168,31 @@ export class AuthController {
     await this.passwordReset.reset(body);
   }
 
+  @Post('change-password')
+  @UseGuards(RateLimitGuard)
+  @Throttle(CONFIRM_PASSWORD_LIMIT)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Change the password, or set the first one. Logs out all other devices.',
+    description: 'Leave out "currentPassword" only if the account has no password yet.',
+  })
+  @ApiNoContentResponse({ description: 'The password is changed. The session cookie is new.' })
+  @ApiForbiddenResponse({
+    description: 'WRONG_PASSWORD: the current password is wrong or missing',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'TOO_MANY_REQUESTS: the header Retry-After says how many seconds to wait',
+    standardSchema: apiErrorSchema,
+  })
+  async changePassword(
+    @CurrentAccount() account: Account,
+    @Body({ schema: changePasswordSchema }) body: ChangePassword,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    this.sessionCookie.set(response, await this.passwords.change(account, body));
+  }
+
   @Public()
   @Post('login')
   @UseGuards(RateLimitGuard)
@@ -247,5 +280,17 @@ export class AuthController {
   })
   me(@CurrentAccount() account: Account): Account {
     return account;
+  }
+
+  @Get('login-methods')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'How can I log in? With a password, with Google, or both.' })
+  @ApiOkResponse({ description: 'The ways that work now', standardSchema: loginMethodsSchema })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  async loginMethods(@CurrentAccount() account: Account): Promise<LoginMethods> {
+    return this.auth.findLoginMethods(account.id);
   }
 }

@@ -32,6 +32,14 @@ export const envSchema = z.object({
 
   // The address that our emails come from.
   MAIL_FROM: z.email(),
+
+  // How Google knows our app. The ID is public. The secret is like a password: it stays on the server.
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+
+  // Where Google sends people back to. Google accepts only addresses that we registered there, and
+  // compares every character.
+  GOOGLE_REDIRECT_URL: z.url({ protocol: /^https?$/ }),
 });
 
 /** The TypeScript type comes from the schema, so the check and the type can never disagree. */

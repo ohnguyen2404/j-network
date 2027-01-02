@@ -22,6 +22,9 @@ export default defineConfig({
       WEB_URL: 'https://j-network.test',
       SMTP_URL: 'smtp://127.0.0.1:1025',
       MAIL_FROM: 'no-reply@j-network.test',
+      GOOGLE_CLIENT_ID: 'test-client-id',
+      GOOGLE_CLIENT_SECRET: 'test-client-secret',
+      GOOGLE_REDIRECT_URL: 'https://j-network.test/api/auth/google/callback',
     },
     // TRADE-OFF: the test files run one after another, because they share one database and could
     // delete each other's data. A larger app gives each worker its own database and runs in parallel.

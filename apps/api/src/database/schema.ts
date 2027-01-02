@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 /**
  * The database tables, written in TypeScript.
@@ -25,8 +34,9 @@ export const users = pgTable(
 
     name: text().notNull(),
 
-    // The name says "hash", so nobody expects to find a real password here.
-    passwordHash: text('password_hash').notNull(),
+    // The name says "hash", so nobody expects to find a real password here. It is empty for people
+    // who signed up with Google and never chose a password.
+    passwordHash: text('password_hash'),
 
     // Empty until the person opens the link we send. A time tells more than "yes" or "no", and costs
     // nothing extra. The column may be empty, so the older version of the app, which doesn't know
@@ -87,5 +97,38 @@ export const oneTimeTokens = pgTable(
     // One row for each person and purpose. A new link replaces the row, so the old link stops
     // working and the table never fills up with old ones.
     primaryKey({ name: 'one_time_tokens_primary_key', columns: [table.userId, table.purpose] }),
+  ],
+);
+
+/** Accounts at other companies that someone can log in with, such as a Google account. */
+export const linkedAccounts = pgTable(
+  'linked_accounts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    // TRADE-OFF: only Google for now. The column is here already, because adding GitHub or Apple
+    // later then needs no change of the table.
+    provider: text({ enum: ['google'] }).notNull(),
+
+    // BEST PRACTICE: recognize a Google account by its permanent ID, never by its email. People can
+    // change their email, and a company can give the address of someone who left to a new person.
+    // That new person would then get into the old account. Google never gives an ID out twice.
+    providerAccountId: text('provider_account_id').notNull(),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // One Google account opens exactly one J-Network account. Otherwise we couldn't know which one
+    // to log in to. This is also the index for finding it at each login.
+    primaryKey({
+      name: 'linked_accounts_primary_key',
+      columns: [table.provider, table.providerAccountId],
+    }),
+
+    // Each person links at most one Google account. The rule starts with the user's ID, so it also
+    // works as the index for "all linked accounts of this user".
+    unique('linked_accounts_user_id_provider_unique').on(table.userId, table.provider),
   ],
 );

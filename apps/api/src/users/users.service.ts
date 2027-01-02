@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type Transaction } from '../database/database.js';
 import { users } from '../database/schema.js';
@@ -28,8 +28,11 @@ export class UsersService {
    * free?" and then saved, a second sign-up could slip in between the two steps. This is called a
    * race condition. Here the unique rule of the table decides, and only one of them can win.
    */
-  async create(user: typeof users.$inferInsert): Promise<Account | undefined> {
-    const [account] = await this.db
+  async create(
+    user: typeof users.$inferInsert,
+    db: Database | Transaction = this.db,
+  ): Promise<Account | undefined> {
+    const [account] = await db
       .insert(users)
       .values(user)
       .onConflictDoNothing({ target: users.email })
@@ -45,10 +48,13 @@ export class UsersService {
     return account;
   }
 
-  /** The only query that returns the password hash. Login needs it, and nothing else does. */
+  /**
+   * For the login. Only this function and the next one return the password hash. It is null when the
+   * person has no password and logs in with Google.
+   */
   async findForLogin(
     email: string,
-  ): Promise<{ account: Account; passwordHash: string } | undefined> {
+  ): Promise<{ account: Account; passwordHash: string | null } | undefined> {
     const [found] = await this.db
       .select({ account: accountColumns, passwordHash: users.passwordHash })
       .from(users)
@@ -56,11 +62,62 @@ export class UsersService {
     return found;
   }
 
+  async findPasswordHash(userId: string): Promise<string | null> {
+    const [found] = await this.db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, userId));
+    return found?.passwordHash ?? null;
+  }
+
   async markEmailVerified(transaction: Transaction, userId: string): Promise<void> {
     await transaction
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, userId));
+  }
+
+  /**
+   * Gives an account that was never verified to the person who owns its email address. The password
+   * goes away, because someone else may have chosen it. Returns undefined when there is no such
+   * account, or when its address is already verified.
+   */
+  async takeOverUnverified(
+    transaction: Transaction,
+    { email, name }: { email: string; name: string },
+  ): Promise<Account | undefined> {
+    const [account] = await transaction
+      .update(users)
+      .set({ name, passwordHash: null, emailVerifiedAt: new Date() })
+      .where(and(eq(users.email, email), isNull(users.emailVerifiedAt)))
+      .returning(accountColumns);
+    return account;
+  }
+
+  /**
+   * Replaces a password by a new one. "oldHash" is null when there was none.
+   *
+   * BEST PRACTICE: change the row only if it is still as we read it. Checking a password takes a
+   * moment, and a reset could finish in between. Without this condition, the change would undo the
+   * reset, perhaps with a password that an attacker typed. Returns false when that happened.
+   */
+  async changePassword(
+    transaction: Transaction,
+    userId: string,
+    { oldHash, newHash }: { oldHash: string | null; newHash: string },
+  ): Promise<boolean> {
+    const changed = await transaction
+      .update(users)
+      .set({ passwordHash: newHash })
+      // In SQL, "= null" is never true, so an empty password needs its own question.
+      .where(
+        and(
+          eq(users.id, userId),
+          oldHash === null ? isNull(users.passwordHash) : eq(users.passwordHash, oldHash),
+        ),
+      )
+      .returning({ id: users.id });
+    return changed.length > 0;
   }
 
   /**
