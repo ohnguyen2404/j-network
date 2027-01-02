@@ -57,6 +57,16 @@ export class UsersService {
     return profile;
   }
 
+  /** Whoever calls this must have checked that the person may change this name. */
+  async rename(userId: string, name: string): Promise<Profile | undefined> {
+    const [profile] = await this.db
+      .update(users)
+      .set({ name })
+      .where(eq(users.id, userId))
+      .returning(profileColumns);
+    return profile;
+  }
+
   /**
    * For the login. Only this function and the next one return the password hash. It is null when the
    * person has no password and logs in with Google.

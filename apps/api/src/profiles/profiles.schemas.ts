@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { nameSchema } from '../auth/auth.schemas.js';
+
 /**
  * The part ":id" of an address such as /api/profiles/0199....
  *
@@ -13,3 +15,8 @@ export const profileAddressSchema = z.object({
 });
 
 export type ProfileAddress = z.infer<typeof profileAddressSchema>;
+
+/** What people can change on their profile. The name follows the same rules as at sign-up. */
+export const editProfileSchema = z.object({ name: nameSchema });
+
+export type EditProfile = z.infer<typeof editProfileSchema>;

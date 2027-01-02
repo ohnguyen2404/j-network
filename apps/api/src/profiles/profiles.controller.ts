@@ -1,15 +1,23 @@
-import { Controller, Get, Header, Param } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Patch } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
+import { CurrentAccount } from '../auth/current-account.decorator.js';
 import { apiErrorSchema } from '../errors/api-error.js';
+import type { Account } from '../users/account.js';
 import { type Profile, profileSchema } from '../users/profile.js';
-import { type ProfileAddress, profileAddressSchema } from './profiles.schemas.js';
+import {
+  type EditProfile,
+  editProfileSchema,
+  type ProfileAddress,
+  profileAddressSchema,
+} from './profiles.schemas.js';
 import { ProfilesService } from './profiles.service.js';
 
 /** There is no @Public() here, so only people who are logged in can see profiles. */
@@ -36,5 +44,28 @@ export class ProfilesController {
   })
   async view(@Param({ schema: profileAddressSchema }) { id }: ProfileAddress): Promise<Profile> {
     return this.profiles.view(id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Edit your own profile' })
+  @ApiOkResponse({ description: 'The profile after the change', standardSchema: profileSchema })
+  @ApiBadRequestResponse({
+    description: 'VALIDATION_FAILED: the ID or the new name is not valid',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'NOT_LOGGED_IN: there is no session, or it has ended',
+    standardSchema: apiErrorSchema,
+  })
+  @ApiForbiddenResponse({
+    description: 'NOT_YOUR_PROFILE: the ID belongs to someone else, or to nobody',
+    standardSchema: apiErrorSchema,
+  })
+  async edit(
+    @CurrentAccount() account: Account,
+    @Param({ schema: profileAddressSchema }) { id }: ProfileAddress,
+    @Body({ schema: editProfileSchema }) body: EditProfile,
+  ): Promise<Profile> {
+    return this.profiles.edit(account, id, body);
   }
 }
